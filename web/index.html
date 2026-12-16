@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: https://*.ibyteimg.com; media-src 'self' file:; object-src 'none'; base-uri 'none'"
+    />
+    <link rel="icon" href="data:," />
+    <title>Muse AI Video Creator</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="icons.js"></script>
+    <script defer src="catalog.js"></script>
+    <script defer src="ui.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="nav">
+        <a class="mark" href="#" id="brand"
+          ><svg viewBox="0 0 38 38" width="35" height="35">
+            <defs>
+              <linearGradient id="a" x2="0.9" y2="1">
+                <stop stop-color="#efabff" />
+                <stop offset="1" stop-color="#8960ff" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M2 29V9A4 4 0 0 1 9 6L19 18L29 6Q36 2 36 10V28Q36 35 29 32V17L22 26Q19 30 16 26L9 17V32Q2 35 2 29"
+              fill="url(#a)"
+            /></svg
+          >Muse <em>Video Creator</em></a
+        >
+        <nav>
+          <button id="createTab" class="current"><i data-i="Clapperboard"></i>Tạo video</button
+          ><button id="libTab"><i data-i="LibraryBig"></i>Thư viện</button>
+        </nav>
+        <div class="actions">
+          <button class="ghost" id="help" aria-label="Hướng dẫn" title="Hướng dẫn">
+            <i data-i="CircleHelp"></i></button
+          ><button class="outline" id="account"><i data-i="CircleUserRound"></i>Tài khoản Muse</button
+          ><a class="download" id="win" href="/windows" hidden
+            ><i data-i="MonitorDown"></i>Tải bản Windows</a
+          >
+        </div>
+      </div>
+    </header>
+    <main>
+      <section id="editor">
+        <div class="heading">
+          <div>
+            <h1>Studio sáng tạo</h1>
+            <p id="tagline">Từ ý tưởng đến video hoàn chỉnh với Muse AI.</p>
+          </div>
+          <div class="modebox">
+            <button id="live"><i data-i="Sparkles"></i>Muse AI</button
+            ><button id="local"><i data-i="Layers3"></i>Motion mẫu</button>
+          </div>
+        </div>
+        <div class="grid">
+          <section class="settings panel">
+            <div class="catalogue">
+              <div class="row">
+                <label for="productId">Sản phẩm TikTok Shop</label
+                ><button id="pick" class="link"><i data-i="ArrowUpFromLine"></i>Nhập ZIP / XLSX</button>
+              </div>
+              <input id="sheet" type="file" accept=".zip,.xlsx" hidden />
+              <div class="lookup">
+                <input
+                  id="productId"
+                  placeholder="Nhập ID sản phẩm hoặc ID SKU"
+                  inputmode="numeric"
+                  autocomplete="off"
+                /><button type="button" class="link" id="clearId" hidden>Bỏ chọn</button>
+              </div>
+              <div class="row">
+                <small id="countCatalog">Tùy chọn · File được đọc ngay trên máy</small
+                ><button class="link" id="clearCatalog" hidden>Gỡ file</button>
+              </div>
+              <div id="item" hidden></div>
+            </div>
+            <div id="talent" class="talent">
+              <label for="person">Người mẫu</label>
+              <div class="choices" id="people">
+                <button data-role="auto" class="selected">Muse tự chọn</button
+                ><button data-role="custom">Mẫu của tôi</button><button data-role="none">Không mẫu</button>
+              </div>
+              <div id="portrait" hidden>
+                <img id="portraitView" alt="Mẫu riêng" hidden /><input
+                  id="person"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  hidden
+                /><button id="choosePerson" class="outline"><i data-i="Image"></i>Chọn ảnh</button
+                ><button id="removePerson" class="link" hidden>Bỏ ảnh</button>
+              </div>
+              <p id="personHint"></p>
+            </div>
+            <div class="row">
+              <label for="idea" id="ideaLabel">Ý tưởng video</label
+              ><button id="suggest" class="link"><i data-i="WandSparkles"></i>Gợi ý cho tôi</button>
+            </div>
+            <div class="prompt">
+              <textarea
+                id="idea"
+                maxlength="1800"
+                placeholder="Mô tả chủ đề, bối cảnh và câu chuyện bạn muốn kể…"
+              ></textarea>
+              <div class="row">
+                <span id="ideaNote">Viết bằng tiếng Việt</span><span id="counter">0 / 1800</span>
+              </div>
+            </div>
+            <label>Phong cách hình ảnh</label>
+            <div id="themes"></div>
+            <div class="double">
+              <div>
+                <label>Tỷ lệ khung hình</label>
+                <div class="choices" id="ratios"></div>
+              </div>
+              <div>
+                <label>Thời lượng</label>
+                <div class="choices" id="durations"></div>
+              </div>
+            </div>
+            <div class="split"></div>
+            <div class="row" id="voiceRow">
+              <label for="voice"><i data-i="AudioLines"></i>Giọng nói</label
+              ><select id="voice">
+                <option>Nữ miền Nam</option>
+                <option>Nữ miền Bắc</option>
+                <option>Nam miền Nam</option>
+                <option>Nam miền Bắc</option>
+                <option>Không lời</option>
+              </select>
+            </div>
+            <div class="row switches">
+              <label for="music"><i data-i="Music2"></i>Nhạc nền</label
+              ><input type="checkbox" checked id="music" />
+            </div>
+            <div class="row switches" id="subRow">
+              <label for="text"><i data-i="Captions"></i>Tiêu đề &amp; lời thoại trên hình</label
+              ><input type="checkbox" checked id="text" />
+            </div>
+            <div class="hint" id="hint"></div>
+            <button class="primary" id="go"></button>
+          </section>
+          <section class="right panel">
+            <div class="row previewHeader">
+              <label id="previewLabel">Xem trước</label>
+              <div class="spec" id="spec">Mẫu · 9:16</div>
+            </div>
+            <div id="stage">
+              <img id="featured" alt="Ảnh sản phẩm TikTok" referrerpolicy="no-referrer" hidden /><video
+                preload="metadata"
+                id="movie"
+                src="demo.mp4"
+                poster="warm.jpg"
+                playsinline
+              ></video
+              ><button id="playBig" aria-label="Phát video"><i data-i="Play"></i></button>
+              <div id="busy" hidden>
+                <div class="ring"><b id="pc"></b></div>
+                <strong id="status"></strong>
+                <p id="runNote"></p>
+                <button class="outline" id="stop">Dừng</button>
+              </div>
+            </div>
+            <div id="player">
+              <button id="play" aria-label="Phát hoặc tạm dừng"></button><small id="clock">0:00</small
+              ><input id="seek" type="range" aria-label="Thanh phát" min="0" max="1000" value="0" /><small
+                id="length"
+                >0:10</small
+              ><button id="audio" aria-label="Bật hoặc tắt tiếng"></button
+              ><button id="full" aria-label="Toàn màn hình"><i data-i="Maximize"></i></button>
+            </div>
+            <div id="tools" hidden></div>
+          </section>
+        </div>
+        <section id="story" hidden class="panel"></section>
+      </section>
+      <section id="library" hidden>
+        <div class="heading">
+          <div>
+            <h1>Thư viện video</h1>
+            <p id="libraryNote"></p>
+          </div>
+          <button class="outline" id="new"><i data-i="Plus"></i>Video mới</button>
+        </div>
+        <div id="projects"></div>
+      </section>
+      <footer>
+        <span>Muse AI Video Creator</span><a id="source" href="/source" hidden>Tải mã nguồn</a
+        ><span id="edition"></span>
+      </footer>
+    </main>
+    <dialog id="popup">
+      <div class="row">
+        <h2 id="modalTitle"></h2>
+        <button id="exit" class="ghost" aria-label="Đóng"><i data-i="X"></i></button>
+      </div>
+      <div id="modal"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

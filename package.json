@@ -1,0 +1,13 @@
+{
+  "name": "muse-ai-video-creator",
+  "version": "1.0.0",
+  "private": true,
+  "main": "desktop.cjs",
+  "dependencies": {
+    "@napi-rs/canvas": "0.1.89"
+  },
+  "scripts": {
+    "test": "node test.cjs",
+    "preview": "node preview.cjs"
+  }
+}
