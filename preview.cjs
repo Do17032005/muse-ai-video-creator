@@ -74,7 +74,10 @@ const server = http.createServer(async (q, r) => {
       return r.end();
     }
     if (url === '/windows') {
-      r.setHeader('Content-Disposition', 'attachment; filename="Muse-AI-Video-Creator-Win-x64.zip"');
+      r.setHeader(
+        'Content-Disposition',
+        'attachment; filename="Muse-AI-Video-Creator-3in1-v1.1.0-Win-x64.zip"',
+      );
       return sendFile(q, r, archive);
     }
     if (url === '/') {

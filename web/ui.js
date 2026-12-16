@@ -57,10 +57,11 @@ function showModal(title, html) {
   if (!popup.open) popup.showModal();
 }
 $('exit').onclick = () => popup.close();
+popup.addEventListener('close', () => popup.querySelector('video')?.pause());
 function help() {
   showModal(
     'Bắt đầu cùng Muse',
-    '<p><b>1. Dùng tài khoản Muse</b><br>Trên Windows, giải nén cả bộ, chạy Muse AI Video Creator.exe và mở Tài khoản Muse. Kết nối bản Studio đi kèm, sau đó đăng nhập ở cửa sổ Chrome.</p><p><b>2. Tạo video AI</b><br>Viết ý tưởng, chọn khung hình và giọng nói. Muse tạo kịch bản, một ảnh mở đầu rồi từng đoạn 10 giây. Hãy để Studio và Chrome mở đến khi hoàn tất.</p><p><b>3. Theo dõi và lưu</b><br>Mở Thư viện để xem tiến độ, lưu MP4 hoặc tiếp tục dự án. Âm thoại do Muse tạo. Chữ trên hình lấy từ kịch bản, có thể lệch với lời đọc.</p><p><b>Motion mẫu</b> dùng cảnh minh họa cố định, nhạc và chữ bạn nhập. Dùng dấu | để chia nội dung. Không dùng lượt Muse.</p>' +
+    '<p><b>1. Dùng tài khoản Muse</b><br>Trên Windows, giải nén cả bộ, chạy Muse AI Video Creator.exe và mở Tài khoản Muse. Bấm Đăng nhập Muse rồi xác thực trên trang Muse trong Chrome hoặc Edge.</p><p><b>2. Tạo video AI</b><br>Viết ý tưởng, chọn khung hình và giọng nói. Muse tạo kịch bản, một ảnh mở đầu rồi từng đoạn 10 giây. Giữ Creator và phiên trình duyệt của Muse mở đến khi hoàn tất.</p><p><b>3. Theo dõi và lưu</b><br>Mở Thư viện để xem tiến độ, lưu MP4 hoặc tiếp tục dự án. Âm thoại do Muse tạo. Chữ trên hình lấy từ kịch bản, có thể lệch với lời đọc.</p><p><b>Motion 2.5D</b> dựng ảnh riêng hoặc ảnh sản phẩm trên Windows. Khi không có ảnh, Creator dùng cảnh khinh khí cầu. Dùng dấu | để chia nội dung. Không dùng lượt Muse.</p>' +
       (pc
         ? ''
         : '<a class="download" href="/windows">' + icon('MonitorDown') + 'Tải bản Windows 64-bit</a>'),
@@ -100,26 +101,29 @@ $('removePerson').onclick = () => {
   $('portraitView').removeAttribute('src');
   setModel(model);
 };
+async function jpeg(f, size) {
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(f.type) || f.size > 12 * 1024 * 1024)
+    throw Error('Chọn ảnh PNG, JPG hoặc WebP dưới 12 MB.');
+  const im = await createImageBitmap(f, { imageOrientation: 'from-image' });
+  const scale = Math.min(1, size / Math.max(im.width, im.height));
+  const can = document.createElement('canvas');
+  can.width = Math.max(1, Math.round(im.width * scale));
+  can.height = Math.max(1, Math.round(im.height * scale));
+  const c = can.getContext('2d');
+  c.fillStyle = 'white';
+  c.fillRect(0, 0, can.width, can.height);
+  c.drawImage(im, 0, 0, can.width, can.height);
+  im.close();
+  return can.toDataURL('image/jpeg', 0.91);
+}
 $('person').onchange = async (e) => {
   const f = e.target.files[0];
   if (!f) return;
   e.target.value = '';
   const n = ++modelRequest;
   try {
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(f.type) || f.size > 12 * 1024 * 1024)
-      throw Error('Chọn ảnh PNG, JPG hoặc WebP dưới 12 MB.');
-    const im = await createImageBitmap(f, { imageOrientation: 'from-image' });
-    const scale = Math.min(1, 960 / Math.max(im.width, im.height));
-    const can = document.createElement('canvas');
-    can.width = Math.max(1, Math.round(im.width * scale));
-    can.height = Math.max(1, Math.round(im.height * scale));
-    const c = can.getContext('2d');
-    c.fillStyle = 'white';
-    c.fillRect(0, 0, can.width, can.height);
-    c.drawImage(im, 0, 0, can.width, can.height);
-    im.close();
+    const data = await jpeg(f, 960);
     if (n !== modelRequest) return;
-    const data = can.toDataURL('image/jpeg', 0.91);
     modelImage = data.split(',')[1];
     $('portraitView').src = data;
     setModel('custom');
@@ -127,7 +131,6 @@ $('person').onchange = async (e) => {
     toast(err.message);
   }
 };
-setModel('auto');
 
 function productView(url) {
   const featured =
@@ -215,15 +218,14 @@ function inspectItem() {
       $('item').querySelector('.pics').appendChild(im);
     }
     if (pc) {
-      modeSelect('muse');
-      $('idea').placeholder = 'Để trống để Muse tự viết kịch bản giới thiệu sản phẩm.';
+      modeSelect(mode);
     }
   } else {
     productView(null);
     $('item').textContent = catalog
       ? 'Không tìm thấy ID này trong danh mục.'
       : 'Hãy nhập tệp ZIP hoặc XLSX từ TikTok Seller Center trước.';
-    if (pc) $('idea').placeholder = 'Mô tả chủ đề, nhân vật và câu chuyện bạn muốn kể…';
+    if (pc) modeSelect(mode);
   }
   labels();
 }
@@ -269,164 +271,466 @@ if (pc)
     })
     .catch((e) => toast(e.message));
 
+let accountBusy = '',
+  accountError = '',
+  accountNotice = '',
+  syncNumber = 0;
+function selectAccount(id) {
+  chosen = id;
+  try {
+    localStorage.setItem('muse-video-account', chosen);
+  } catch {}
+}
 function tagAccount() {
-  if (!pc) return;
-  let a = status.accounts.find((x) => x.live && x.id === chosen) || status.accounts.find((x) => x.live);
-  chosen = a?.id || '';
-  $('account').innerHTML =
-    icon('CircleUserRound') +
-    (login ? 'Đang đăng nhập…' : a ? 'Muse · ' + esc(a.name.slice(0, 18)) : 'Tài khoản Muse');
-  $('account').classList.toggle('online', !!a);
+  const which =
+    status.accounts.find((x) => x.live && x.id === chosen) || status.accounts.find((x) => x.live);
+  if (status.online) selectAccount(which?.id || '');
+  else chosen = '';
+  if (pc) {
+    $('account').innerHTML =
+      icon(which ? 'CircleUserRound' : 'LogIn') +
+      (login ? 'Chờ xác thực…' : which ? esc(which.name.slice(0, 17)) : 'Đăng nhập Muse');
+    $('account').classList.toggle('online', !!which);
+  }
   labels();
+  drawAccounts();
+}
+function drawAccounts() {
+  $('winAccounts').hidden = !pc;
+  $('webAccounts').hidden = pc;
+  if (!pc) return;
+  const waitingFor = accountBusy || status.logging;
+  const locked = waitingFor || active;
+  const selected = status.accounts.find((x) => x.id === chosen);
+  const blocked = status.online && !status.licensed;
+  $('sessionState').textContent = login
+    ? 'Đang chờ xác thực'
+    : !status.online
+      ? accountError
+        ? 'Chưa sẵn sàng'
+        : 'Đang khởi động Muse…'
+      : blocked
+        ? 'Chưa có quyền truy cập'
+        : selected
+          ? 'Đã đăng nhập'
+          : status.accounts.length
+            ? 'Chưa có tài khoản hoạt động'
+            : 'Đăng nhập để tạo video AI';
+  $('sessionInfo').textContent = login
+    ? 'Đăng nhập trên trang Muse trong vòng 4 phút. Nếu chưa thấy cửa sổ Chrome hoặc Edge, nhấn Alt+Tab để tìm. Creator sẽ tự cập nhật.'
+    : blocked
+      ? 'Hãy kiểm tra quyền sử dụng Muse trên máy này.'
+      : selected
+        ? 'Ảnh và video mới sẽ dùng tài khoản ' + selected.name + '.'
+        : 'Bạn chỉ cần tài khoản Muse AI. Nhập mật khẩu hoặc mã xác nhận trực tiếp trên trang Muse trong Chrome hoặc Edge.';
+  $('sign').disabled = !!locked || blocked;
+  $('sign').innerHTML =
+    icon(login ? 'Clock3' : status.accounts.length ? 'Plus' : 'LogIn') +
+    (login ? 'Chờ xác thực…' : status.accounts.length ? 'Thêm tài khoản' : 'Đăng nhập Muse');
+  $('toCreate').hidden = !selected;
+  $('sync').disabled = !!waitingFor;
+  $('sync').innerHTML = icon('RefreshCw') + (accountError ? 'Thử lại' : 'Làm mới');
+  const note =
+    accountError || accountNotice || (active ? 'Bạn có thể quản lý tài khoản sau khi dự án hoàn tất.' : '');
+  $('accountMessage').hidden = !note;
+  $('accountMessage').textContent = note;
+  $('accountMessage').classList.toggle('warn', !!accountError);
+  $('accountCount').textContent = status.accounts.length;
+  $('profiles').innerHTML =
+    status.accounts
+      .map((a, i) => {
+        const on = chosen === a.id;
+        const disabled = a.status === 'disabled';
+        const quota = a.quota == null ? NaN : parseFloat(a.quota);
+        const button = (k, label, ico, off = false) =>
+          '<button class="outline ' +
+          k +
+          '" data-task="' +
+          k +
+          '" data-index="' +
+          i +
+          '" ' +
+          (locked || off ? 'disabled' : '') +
+          '>' +
+          icon(ico) +
+          label +
+          '</button>';
+        return (
+          '<article class="panel profile"><div class="profileTop"><span class="avatar">' +
+          icon('UserRound') +
+          '</span><div><h2>' +
+          esc(a.name) +
+          '</h2><p>' +
+          (disabled ? 'Đã tạm ngưng' : a.live ? 'Đang hoạt động' : 'Cần đăng nhập lại') +
+          ' · ' +
+          esc(a.uses) +
+          ' lần dùng</p></div>' +
+          (on ? '<span class="picked">' + icon('Check') + 'Dùng cho video</span>' : '') +
+          '</div><div class="quotaLabel"><span>Hạn mức đã dùng</span><b>' +
+          (Number.isFinite(quota) ? esc(quota) + '%' : 'Chưa cập nhật') +
+          '</b></div>' +
+          (Number.isFinite(quota)
+            ? '<progress max="100" value="' + Math.max(0, Math.min(quota, 100)) + '"></progress>'
+            : '') +
+          '<div class="accountActions">' +
+          (a.live && !on ? button('use', 'Dùng cho video', 'Check') : '') +
+          button('quota', 'Hạn mức', 'RefreshCw', disabled) +
+          button('reconnect', 'Đăng nhập lại', 'LogIn', disabled) +
+          button('toggle', disabled ? 'Bật lại' : 'Tạm ngưng', disabled ? 'Play' : 'Pause') +
+          button('remove', 'Gỡ', 'Trash2') +
+          '</div></article>'
+        );
+      })
+      .join('') || '<p class="panel emptyAccounts">Chưa có tài khoản nào trên máy này.</p>';
 }
 async function checkAccount() {
-  if (pc) {
-    status = await call('status');
-    tagAccount();
-  }
-}
-function accountDialog(error = '') {
-  const a = status.accounts.find((x) => x.id === chosen),
-    acc = status.accounts;
-  const list = acc.length
-    ? '<div class="row"><label for="acclist">Tài khoản video</label><select id="acclist">' +
-      acc
-        .map(
-          (x) =>
-            '<option value="' +
-            esc(x.id) +
-            '" ' +
-            (x.id === chosen ? 'selected' : '') +
-            ' ' +
-            (x.live ? '' : 'disabled') +
-            '>' +
-            esc(x.name) +
-            ' · ' +
-            (x.live ? 'Hoạt động' : 'Cần kiểm tra') +
-            '</option>',
-        )
-        .join('') +
-      '</select></div>'
-    : '';
-  showModal(
-    'Tài khoản Muse',
-    '<p>' +
-      (status.online
-        ? 'Đã kết nối Muse Studio 1.2.0 trên máy.'
-        : 'Kết nối Muse Studio 1.2.0 đi kèm để quản lý tài khoản. Bạn chỉ cần tài khoản Muse AI và Google Chrome.') +
-      '</p>' +
-      list +
-      (a
-        ? '<p>Số lần dùng ghi nhận trong Studio · ' +
-          esc(a.uses) +
-          '<br>Hạn mức đã dùng · ' +
-          (a.quota == null ? 'Chưa kiểm tra' : esc(String(a.quota).replace(/%$/, '')) + '%') +
-          '</p><button id="quota" class="outline">' +
-          icon('RefreshCw') +
-          'Kiểm tra hạn mức</button>'
-        : '') +
-      (error ? '<p role="alert" style="color:#ffb3ad">' + esc(error) + '</p>' : '') +
-      (!status.online
-        ? '<button class="primary" id="connect">Kết nối Muse Studio</button>'
-        : '<button id="sign" class="primary" ' +
-          (login ? 'disabled' : '') +
-          '>' +
-          icon('LogIn') +
-          (login ? 'Chờ đăng nhập trong Chrome…' : a ? 'Thêm tài khoản' : 'Đăng nhập Muse') +
-          '</button><div class="row"><button class="link" id="manage">Mở Muse Studio ' +
-          icon('ArrowUpRight') +
-          '</button><button class="link" id="sync">' +
-          icon('RefreshCw') +
-          'Cập nhật</button></div>') +
-      '<p>Nhập mã và mật khẩu trực tiếp trên trang Muse trong Chrome. Để xóa tài khoản đã lưu, dùng mục Nick Muse.ai trong Muse Studio.</p>',
-  );
-  if ($('acclist'))
-    $('acclist').onchange = (e) => {
-      chosen = e.target.value;
-      tagAccount();
-      accountDialog();
-    };
-  for (const [b, act] of Object.entries({
-    connect: 'connect',
-    sign: 'login',
-    quota: 'quota',
-    sync: 'status',
-    manage: 'studio',
-  })) {
-    if (!$(b)) continue;
-    $(b).onclick = async () => {
-      $(b).disabled = true;
-      if (act === 'login') {
-        login = true;
-        tagAccount();
-        accountDialog();
-      }
-      let err = '';
-      try {
-        const result = await call(act, chosen);
-        if (act !== 'studio') status = result;
-        if (act === 'login') chosen = status.accounts.filter((a) => a.live).at(-1)?.id || chosen;
-      } catch (e) {
-        err = e.message;
-      } finally {
-        login = false;
-        tagAccount();
-        if (popup.open && $('modalTitle').textContent === 'Tài khoản Muse') accountDialog(err);
-        else if (err) toast(err);
-      }
-    };
-  }
-}
-$('account').onclick = async () => {
+  if (!pc || accountBusy) return;
+  const revision = ++syncNumber;
   try {
-    await checkAccount();
-    accountDialog();
+    const next = await call('status');
+    if (revision !== syncNumber) return;
+    status = next;
+    if (!chosen)
+      try {
+        chosen = localStorage.getItem('muse-video-account') || '';
+      } catch {}
+    accountError = '';
   } catch (e) {
-    accountDialog(e.message);
+    if (revision !== syncNumber) return;
+    status = { online: false, accounts: [] };
+    accountError = e.message;
+  }
+  tagAccount();
+}
+async function manageAccount(action, id) {
+  if (!pc || accountBusy) return;
+  if (action === 'use') {
+    selectAccount(id);
+    tagAccount();
+    toast('Đã chọn tài khoản tạo video.');
+    return;
+  }
+  ++syncNumber;
+  accountBusy = action;
+  accountError = accountNotice = '';
+  login = action === 'login' || action === 'reconnect';
+  const oldIds = new Set(status.accounts.map((x) => x.id));
+  if (!login) accountNotice = 'Đang cập nhật…';
+  tagAccount();
+  try {
+    status = await call(action, id);
+    if (login && !status.accounts.some((a) => a.live))
+      throw Error(
+        'Muse chưa xác nhận phiên hoạt động. Hãy kiểm tra lại cửa sổ trình duyệt và thử đăng nhập lại.',
+      );
+    if (login)
+      chosen = status.accounts.find((x) => x.live && (x.id === id || !oldIds.has(x.id)))?.id || chosen;
+    accountNotice = {
+      login: 'Đã cập nhật phiên Muse.',
+      reconnect: 'Đã cập nhật phiên Muse.',
+      remove: 'Đã gỡ khỏi danh sách trên máy.',
+      quota: 'Đã kiểm tra hạn mức.',
+      toggle: 'Đã cập nhật trạng thái.',
+      status: 'Đã làm mới danh sách.',
+    }[action];
+  } catch (e) {
+    accountError = e.message;
+    accountNotice = '';
+    try {
+      status = await call('status');
+    } catch {
+      status = { online: false, accounts: [] };
+    }
+  } finally {
+    login = false;
+    accountBusy = '';
+    tagAccount();
+    if ($('accounts').hidden) toast(accountError || accountNotice);
+  }
+}
+function accountDialog() {
+  tab('accounts');
+  drawAccounts();
+}
+$('accountsTab').onclick = accountDialog;
+$('account').onclick = () => {
+  accountDialog();
+  if (
+    !chosen &&
+    !status.accounts.length &&
+    !active &&
+    !accountBusy &&
+    !accountError &&
+    (!status.online || status.licensed)
+  )
+    manageAccount('login');
+};
+$('sync').onclick = () => manageAccount('status');
+$('sign').onclick = () => manageAccount('login');
+$('toCreate').onclick = () => {
+  tab('editor');
+  modeSelect('muse');
+};
+$('profiles').onclick = (e) => {
+  const b = e.target.closest('[data-task]');
+  if (!b || b.disabled) return;
+  const a = status.accounts[+b.dataset.index],
+    task = b.dataset.task;
+  if (!a) return;
+  if (task === 'remove') {
+    showModal(
+      'Gỡ tài khoản khỏi Creator?',
+      '<p>Gỡ ' +
+        esc(a.name) +
+        ' khỏi danh sách trên máy này. Tài khoản tại Muse và các video đã dựng vẫn còn. Thao tác này không đăng xuất mọi phiên trình duyệt.</p><button id="removeConfirm" class="primary">Gỡ khỏi Creator</button>',
+    );
+    $('removeConfirm').onclick = () => {
+      popup.close();
+      manageAccount(task, a.id);
+    };
+  } else manageAccount(task, a.id);
+};
+$('originals').hidden = !pc;
+$('originals').onclick = async () => {
+  $('originals').disabled = true;
+  try {
+    const files = await call('assets');
+    showModal(
+      'Tệp gốc từ Muse',
+      files.length
+        ? '<div id="originalList">' +
+            files
+              .map(
+                (f, i) =>
+                  '<button data-file="' +
+                  i +
+                  '">' +
+                  icon(f.type === 'video' ? 'Film' : 'Image') +
+                  '<span>' +
+                  esc(f.name) +
+                  '<small>' +
+                  esc(new Date(f.created * 1000).toLocaleString('vi-VN')) +
+                  ' · ' +
+                  (f.size / 1048576).toFixed(1) +
+                  ' MB</small></span>' +
+                  icon('Eye') +
+                  '</button>',
+              )
+              .join('') +
+            '</div>'
+        : '<p>Ảnh và video gốc của các lần tạo bằng Muse sẽ xuất hiện ở đây.</p>',
+    );
+    if ($('originalList'))
+      $('originalList').onclick = async (e) => {
+        const b = e.target.closest('[data-file]');
+        if (!b) return;
+        b.disabled = true;
+        try {
+          const file = files[+b.dataset.file],
+            url = await call('previewAsset', file.name);
+          if (!popup.open || !b.isConnected) return;
+          const src = esc(url);
+          showModal(
+            'Xem tệp gốc',
+            (file.type === 'video'
+              ? '<video class="originalPreview" controls src="' + src + '"></video>'
+              : '<img class="originalPreview" alt="Ảnh gốc từ Muse" src="' + src + '">') +
+              '<div class="row"><button class="link" id="backFiles">' +
+              icon('ArrowLeft') +
+              'Danh sách</button><button class="outline" id="saveOriginal">' +
+              icon('Download') +
+              'Lưu tệp</button></div>',
+          );
+          $('backFiles').onclick = () => $('originals').click();
+          $('saveOriginal').onclick = async () => {
+            try {
+              if (await call('saveAsset', file.name)) {
+                popup.close();
+                toast('Đã lưu tệp.');
+              }
+            } catch (err) {
+              popup.close();
+              toast(err.message);
+            }
+          };
+        } catch (err) {
+          popup.close();
+          toast(err.message);
+        } finally {
+          b.disabled = false;
+        }
+      };
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    $('originals').disabled = false;
   }
 };
+let photoList = [],
+  photoVersion = 0,
+  photoBusy = false;
+function photoPanel() {
+  const local = mode === 'local' && pc;
+  $('photoBox').hidden = !local;
+  $('photoPick').hidden = !!product;
+  $('photosHint').textContent = product
+    ? 'Dùng ảnh sản phẩm từ danh mục. Bỏ chọn ID nếu muốn dùng ảnh khác.'
+    : photoList.length
+      ? photoList.length + ' ảnh · Bấm vào ảnh để bỏ khỏi video.'
+      : 'Thêm tối đa 8 ảnh hoặc nhập ID sản phẩm. Để trống để dùng cảnh khinh khí cầu.';
+  $('frames').innerHTML = product
+    ? ''
+    : photoList
+        .map(
+          (b, i) =>
+            '<button title="Bỏ ảnh ' +
+            (i + 1) +
+            '" aria-label="Bỏ ảnh ' +
+            (i + 1) +
+            '"><img alt="" src="data:image/jpeg;base64,' +
+            b +
+            '">' +
+            icon('X') +
+            '</button>',
+        )
+        .join('');
+  Array.from($('frames').children).forEach(
+    (b, i) =>
+      (b.onclick = () => {
+        photoList.splice(i, 1);
+        photoPanel();
+        labels();
+      }),
+  );
+  $('moveRow').hidden = !product && !photoList.length;
+  $('subRow').hidden = mode === 'local' && !(pc && (photoList.length || product));
+}
+$('photoPick').onclick = () => $('photoFiles').click();
+$('photoFiles').onchange = async (e) => {
+  const files = Array.from(e.target.files);
+  e.target.value = '';
+  if (photoList.length + files.length > 8) {
+    toast('Bạn có thể chọn tối đa 8 ảnh.');
+    return;
+  }
+  const rev = ++photoVersion;
+  photoBusy = true;
+  $('photoPick').disabled = true;
+  labels();
+  try {
+    for (const f of files) {
+      const data = await jpeg(f, 1280);
+      if (rev !== photoVersion) return;
+      photoList.push(data.split(',')[1]);
+    }
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    photoBusy = false;
+    $('photoPick').disabled = false;
+    photoPanel();
+    labels();
+  }
+};
+function showSceneEditor() {
+  const on = pc && mode === 'muse';
+  $('scriptMode').hidden = !on;
+  $('sceneEditor').hidden = !on || !$('manual').checked;
+  for (let i = 0; i < 4; i++) {
+    const row = $('sceneEditor').children[i];
+    row.hidden = i >= duration / 10;
+    row.querySelector('.speech').hidden = $('voice').value === 'Không lời';
+  }
+}
+for (let i = 0; i < 4; i++) {
+  const el = document.createElement('fieldset');
+  el.innerHTML =
+    '<legend>Cảnh ' +
+    (i + 1) +
+    ' · ' +
+    i * 10 +
+    '–' +
+    (i + 1) * 10 +
+    ' giây</legend><label>Tiêu đề<input maxlength="60" class="sceneTitle" placeholder="Tiêu đề ngắn"></label><label>Hình ảnh và hành động<textarea maxlength="1400" class="visual" placeholder="Mô tả bối cảnh, hành động và góc quay"></textarea></label><label class="speech">Lời thoại<textarea maxlength="190" class="lines" placeholder="Một câu khoảng 12–20 từ"></textarea></label>';
+  $('sceneEditor').append(el);
+}
+function storyFields(scenes = []) {
+  $('manual').checked = !!scenes.length;
+  Array.from($('sceneEditor').children).forEach((el, i) => {
+    el.querySelector('.sceneTitle').value = scenes[i]?.title || '';
+    el.querySelector('.visual').value = scenes[i]?.visual || '';
+    el.querySelector('.lines').value = scenes[i]?.voice || '';
+  });
+  showSceneEditor();
+}
+function currentScript() {
+  if (mode !== 'muse' || !$('manual').checked) return;
+  return Array.from($('sceneEditor').children)
+    .slice(0, duration / 10)
+    .map((el) => ({
+      title: el.querySelector('.sceneTitle').value.trim(),
+      visual: el.querySelector('.visual').value.trim(),
+      voice: $('voice').value === 'Không lời' ? '' : el.querySelector('.lines').value.trim(),
+    }));
+}
+$('manual').onchange = () => {
+  showSceneEditor();
+  labels();
+};
+$('voice').onchange = showSceneEditor;
 function modeSelect(v) {
   if (!pc && v === 'muse') {
     help();
-    return;
-  }
-  if (pc && product && v === 'local') {
-    toast('Hãy bỏ chọn sản phẩm để dựng Motion mẫu.');
     return;
   }
   mode = v;
   $('talent').hidden = pc && v === 'local';
   $('live').classList.toggle('selected', v === 'muse');
   $('local').classList.toggle('selected', v === 'local');
-  $('voiceRow').hidden = $('subRow').hidden = mode === 'local';
+  $('voiceRow').hidden = v === 'local';
   $('ideaNote').textContent =
     mode === 'muse' ? 'Muse tự viết lời thoại và chia cảnh' : 'Dùng dấu | để tách cảnh';
   $('idea').placeholder =
-    mode === 'muse'
-      ? 'Mô tả chủ đề, nhân vật và câu chuyện bạn muốn kể…'
-      : 'Nhập nội dung để hiện trên cảnh khinh khí cầu…';
+    v === 'muse'
+      ? product
+        ? 'Để trống để Muse tự viết kịch bản giới thiệu sản phẩm.'
+        : 'Mô tả chủ đề, nhân vật và câu chuyện bạn muốn kể…'
+      : pc
+        ? 'Nội dung trên ảnh, ngăn cách bằng dấu |'
+        : 'Nhập nội dung để hiện trên cảnh khinh khí cầu…';
+  photoPanel();
+  showSceneEditor();
   labels();
 }
 function labels() {
   $('hint').textContent =
     mode === 'muse'
-      ? 'Muse sẽ tạo kịch bản, 1 ảnh và ' +
+      ? ($('manual').checked ? 'Dùng kịch bản của bạn, tạo 1 ảnh và ' : 'Muse sẽ tạo kịch bản, 1 ảnh và ') +
         duration / 10 +
         ' đoạn video. Tác vụ có thể dùng lượt trong tài khoản của bạn.'
-      : 'Dùng cảnh khinh khí cầu có sẵn và chữ của bạn, không tạo hình hay giọng nói bằng AI.';
+      : pc && (product || photoList.length)
+        ? 'Dựng chuyển động từ ảnh trên máy, không dùng lượt Muse hoặc tạo giọng nói.'
+        : 'Dùng cảnh khinh khí cầu có sẵn và chữ của bạn, không tạo hình hay giọng nói bằng AI.';
+  if (mode === 'muse')
+    $('ideaNote').textContent = $('manual').checked
+      ? 'Dùng kịch bản từng cảnh bên dưới'
+      : 'Muse tự viết lời thoại và chia cảnh';
   $('go').innerHTML =
     icon('Sparkles') +
     (active
       ? 'Đang tạo video…'
       : mode === 'local'
-        ? 'Dựng video mẫu'
+        ? pc && (product || photoList.length)
+          ? 'Dựng video từ ảnh'
+          : 'Dựng video mẫu'
         : chosen
           ? 'Tạo video với Muse'
-          : 'Kết nối Muse để tạo video');
+          : 'Đăng nhập Muse để tạo video');
   if ((product || model === 'custom') && !pc && !active)
     $('go').innerHTML = icon('MonitorDown') + 'Dùng Muse trên Windows';
-  if (product && pc && chosen && !active) $('go').innerHTML = icon('Sparkles') + 'Tạo video sản phẩm';
-  $('go').disabled = !!active || waiting;
+  if (product && pc && mode === 'muse' && chosen && !active)
+    $('go').innerHTML = icon('Sparkles') + 'Tạo video sản phẩm';
+  $('go').disabled = !!active || waiting || photoBusy;
 }
 function buttons() {
   const group = (id, values, value, update, render) => {
@@ -479,7 +783,10 @@ function buttons() {
     'durations',
     [10, 20, 30, 40],
     duration,
-    (v) => (duration = v),
+    (v) => {
+      duration = v;
+      showSceneEditor();
+    },
     (s) => s + 's',
   );
 }
@@ -534,6 +841,11 @@ $('full').onclick = () => {
 };
 function tab(name) {
   movie.pause();
+  $('accounts').hidden = name !== 'accounts';
+  $('accountsTab').classList.toggle('current', name === 'accounts');
+  if (!pc && (location.hash === '#accounts' || name === 'accounts'))
+    history.replaceState(null, '', name === 'accounts' ? '#accounts' : location.pathname);
+  window.scrollTo(0, 0);
   $('library').hidden = name !== 'library';
   $('editor').hidden = name !== 'editor';
   $('libTab').classList.toggle('current', name === 'library');
@@ -589,6 +901,20 @@ function show(j, restore = false) {
     $('music').checked = o.music;
     $('text').checked = o.text;
     $('idea').value = o.idea;
+    $('movement').value = o.movement || 'depth';
+    storyFields(o.recut ? undefined : o.storyboard);
+    photoList = [];
+    const v = ++photoVersion;
+    if (o.photoCount && pc)
+      call('photos', j.id)
+        .then((photos) => {
+          if (v === photoVersion) {
+            photoList = photos;
+            photoPanel();
+            labels();
+          }
+        })
+        .catch((e) => toast(e.message));
     count();
     modeSelect(o.mode);
     buttons();
@@ -623,7 +949,8 @@ function show(j, restore = false) {
         if (j.status === 'active') {
           await call('cancel', j.id);
           toast('Đã yêu cầu dừng. Muse có thể vẫn tính lượt đã gửi.');
-        } else if (j.opts.mode === 'muse' && !chosen) accountDialog();
+        } else if (j.opts.recut) await startJob(null, j.id);
+        else if (j.opts.mode === 'muse' && !chosen) accountDialog();
         else if (j.opts.mode === 'muse') confirmRun(j.opts, j.id);
         else await startJob(null, j.id);
         await refresh();
@@ -646,6 +973,13 @@ function show(j, restore = false) {
         icon('Download') +
         'Tải MP4</a>';
     if (pc) {
+      if (j.opts.mode === 'muse') {
+        $('tools').insertAdjacentHTML(
+          'afterbegin',
+          '<button id="recut" class="outline">' + icon('SlidersHorizontal') + 'Chữ & nhạc</button>',
+        );
+        $('recut').onclick = () => editMix(j);
+      }
       $('open').onclick = () => call('folder', j.id).catch((e) => toast(e.message));
       $('save').onclick = () =>
         call('save', j.id)
@@ -656,6 +990,53 @@ function show(j, restore = false) {
   controls();
   story(j);
   labels();
+}
+function editMix(j) {
+  if (active || waiting) {
+    toast('Chờ dự án đang dựng hoàn tất.');
+    return;
+  }
+  const editor = j.scenes
+    .map(
+      (s, i) =>
+        '<fieldset><legend>Cảnh ' +
+        (i + 1) +
+        '</legend><label>Tiêu đề<input maxlength="60" value="' +
+        esc(s.title) +
+        '"></label><label>Phụ đề<textarea maxlength="190">' +
+        esc(s.voice) +
+        '</textarea></label></fieldset>',
+    )
+    .join('');
+  showModal(
+    'Chỉnh chữ và nhạc',
+    '<p>Giữ nguyên cảnh và giọng nói. Xuất một bản mới trên máy, không dùng lượt Muse.</p><div class="row"><label for="mixMusic">Nhạc nền</label><input type="checkbox" id="mixMusic" ' +
+      (j.opts.music ? 'checked' : '') +
+      '></div><div class="row"><label for="mixText">Tiêu đề và phụ đề</label><input type="checkbox" id="mixText" ' +
+      (j.opts.text ? 'checked' : '') +
+      '></div><div id="mixFields">' +
+      editor +
+      '</div><button class="primary" id="exportMix">' +
+      icon('Film') +
+      'Xuất bản sao MP4</button>',
+  );
+  $('mixText').onchange = () => ($('mixFields').hidden = !$('mixText').checked);
+  $('mixText').onchange();
+  $('exportMix').onclick = () => {
+    const captions = Array.from($('mixFields').children).map((el, i) => ({
+      title: el.querySelector('input').value.trim() || j.scenes[i].title,
+      voice: el.querySelector('textarea').value.trim(),
+    }));
+    const spec = {
+      id: j.id,
+      captions,
+      music: $('mixMusic').checked,
+      text: $('mixText').checked,
+      theme: j.opts.theme,
+    };
+    popup.close();
+    startJob(spec, null, true);
+  };
 }
 function library() {
   $('projects').innerHTML = list.length
@@ -703,13 +1084,14 @@ async function refresh(boot = false) {
   else if (boot && active) show(active, true);
   if (!$('library').hidden) library();
   labels();
+  if (!$('accounts').hidden) drawAccounts();
 }
-async function startJob(o, id) {
+async function startJob(o, id, recut = false) {
   if (waiting || active) return;
   waiting = true;
   labels();
   try {
-    const j = await call(id ? 'resume' : 'start', id || o);
+    const j = await call(id ? 'resume' : recut ? 'remix' : 'start', id || o);
     active = j;
     show(j, !!id);
     if (innerWidth < 881) $('stage').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -744,7 +1126,9 @@ function confirmRun(o, id) {
       '<p>' +
       (id
         ? 'Ứng dụng dùng lại các cảnh đã có. Nếu một tác vụ đã báo lỗi, gửi lại có thể dùng thêm lượt.'
-        : 'Muse sẽ nhận ý tưởng và tạo một kịch bản, một ảnh đầu cùng ' +
+        : (o.storyboard
+            ? 'Muse dùng kịch bản của bạn để tạo ảnh đầu cùng '
+            : 'Muse sẽ nhận ý tưởng và tạo một kịch bản, một ảnh đầu cùng ') +
           o.duration / 10 +
           ' đoạn video. Tài khoản có thể bị trừ lượt theo gói của Muse.') +
       '</p><button class="primary" id="confirm">' +
@@ -776,16 +1160,33 @@ $('go').onclick = async () => {
     return;
   }
   if (mode === 'muse' && !chosen) {
-    $('account').click();
+    accountDialog();
     return;
   }
-  const idea = $('idea').value.trim() || (product ? 'Giới thiệu sản phẩm ' + product.name : '');
+  const storyboard = currentScript();
+  if (storyboard?.some((s) => !s.title || !s.visual || ($('voice').value !== 'Không lời' && !s.voice))) {
+    toast('Nhập đầy đủ tiêu đề, hình ảnh và lời thoại cho từng cảnh.');
+    $('sceneEditor').scrollIntoView({ block: 'center' });
+    return;
+  }
+  const photos = mode === 'local' && !product && pc ? photoList : undefined;
+  const idea =
+    $('idea').value.trim() ||
+    (product
+      ? mode === 'muse'
+        ? 'Giới thiệu sản phẩm ' + product.name
+        : [product.name, product.brand, product.price, 'Xem chi tiết sản phẩm'].filter(Boolean).join(' | ')
+      : storyboard?.[0].title || '');
   if (!idea) {
     $('idea').focus();
     toast('Hãy nhập ý tưởng hoặc dùng Gợi ý cho tôi.');
     return;
   }
   const o = {
+    storyboard,
+    photos,
+    photoCount: photos?.length || 0,
+    movement: $('movement').value,
     idea,
     model: mode === 'muse' ? model : 'none',
     modelImage: mode === 'muse' && model === 'custom' ? modelImage : undefined,
@@ -809,6 +1210,9 @@ function newProject() {
     return;
   }
   selected = null;
+  photoList = [];
+  photoVersion++;
+  storyFields();
   $('removePerson').click();
   setModel('auto');
   $('clearId').click();
@@ -830,24 +1234,27 @@ $('libTab').onclick = () => {
 $('account').hidden = !pc;
 $('win').hidden = pc;
 $('source').hidden = pc;
-$('edition').textContent = pc ? 'Windows · v1.0.0' : 'Bản xem thử · 540p';
+$('edition').textContent = pc ? 'Windows · v1.1.0' : 'Bản xem thử · 540p';
 $('libraryNote').textContent = pc
   ? 'Các dự án được lưu trên máy trong Videos / Muse Creator.'
   : 'Các video thử được lưu tạm trong phiên trình duyệt này.';
 if (!pc) {
-  $('tagline').textContent = 'Thử dựng Motion tại đây. Đăng nhập Muse AI trên bản Windows.';
+  $('tagline').textContent = 'Bản xem thử · Dựng Motion tại đây. Đăng nhập Muse AI trên Windows.';
   $('idea').value = tips[0];
   idx = 1;
 }
+setModel('auto');
 modeSelect(mode);
 buttons();
 count();
 controls();
 refresh(true).catch((e) => toast(e.message));
-checkAccount().catch(() => {});
+drawAccounts();
+if (location.hash === '#accounts') accountDialog();
+checkAccount().catch((e) => toast(e.message));
 setInterval(() => {
   if (active && !waiting) refresh().catch(() => {});
 }, 1200);
 setInterval(() => {
-  if (pc && !login && status.online) checkAccount().catch(() => {});
+  if (pc && !accountBusy && !accountError && status.online) checkAccount().catch(() => {});
 }, 18000);

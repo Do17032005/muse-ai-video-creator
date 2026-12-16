@@ -1,68 +1,50 @@
 const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron');
 const path = require('node:path'),
-  fs = require('node:fs'),
-  crypto = require('node:crypto');
+  fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
 const { Jobs, clean } = require('./engine/jobs.cjs'),
   { Muse } = require('./engine/muse.cjs');
 const home = path.join(__dirname, 'web', 'index.html');
 let main,
-  studioWindow,
-  launching = false,
   closing = false,
   jobs;
 app.setName('Muse AI Video Creator');
 const base = path.join(app.getPath('videos'), 'Muse Creator');
 const binary = (name) => (app.isPackaged ? path.join(process.resourcesPath, 'bin', name + '.exe') : name);
-const studio = new Muse({
-  window: () =>
-    studioWindow &&
-    !studioWindow.isDestroyed() &&
-    /^http:\/\/127\.0\.0\.1:\d+\/$/.test(studioWindow.webContents.getURL())
-      ? studioWindow
-      : null,
-  launch: async () => {
-    if (launching) return;
-    const asar = path.join(process.resourcesPath, 'MuseStudio.asar');
-    if (!require('original-fs').existsSync(asar))
-      throw Error('Thiếu Muse Studio 1.2.0 trong thư mục resources.');
-    const hash = crypto
-      .createHash('sha256')
-      .update(require('original-fs').readFileSync(asar))
-      .digest('hex');
-    if (hash !== '2eb4ba5e9755df3b31a8d991fad93bd034f3bd8b6d32b14ccab4ff08bb1d4e90')
-      throw Error('Gói Muse Studio đã khác bản đi kèm. Hãy giải nén lại.');
-    const q = await dialog.showMessageBox(main, {
-      type: 'question',
-      buttons: ['Mở Muse Studio', 'Để sau'],
-      defaultId: 0,
-      cancelId: 1,
-      title: 'Kết nối Muse Studio',
-      message: 'Mở Muse Studio 1.2.0 đi kèm?',
-      detail:
-        'Đây là ứng dụng bên thứ ba từ bộ công cụ của bạn. Chỉ mở nếu tin cậy nguồn cài đặt. Đóng các bản Muse Studio đang chạy trước khi kết nối. Đăng nhập trên trang Muse trong Chrome. Phiên và tài khoản do Muse Studio quản lý trên máy này.',
-    });
-    if (q.response !== 0) throw Error('Chưa kết nối Muse Studio.');
-    launching = true;
-    const hook = (_, w) => {
-      if (w === main) return;
-      studioWindow = w;
-
-      app.off('browser-window-created', hook);
-      w.once('closed', () => {
-        studioWindow = null;
-      });
-    };
-    app.on('browser-window-created', hook);
-    try {
-      require(path.join(asar, 'desktop', 'main.js'));
-    } catch (e) {
-      app.off('browser-window-created', hook);
-      launching = false;
-      throw Error('Không khởi động được Muse Studio. ' + e.message);
-    }
-  },
-});
+const { startRuntime } = require('./engine/runtime.cjs');
+const studio = new Muse(startRuntime);
+let quitting = false;
+async function quit() {
+  if (quitting) return;
+  quitting = true;
+  try {
+    await studio.close();
+    closing = true;
+    app.quit();
+  } catch (e) {
+    quitting = false;
+    dialog.showErrorBox('Muse AI Video Creator', clean(e));
+  }
+}
+async function account(action, id) {
+  if (jobs.current) throw Error('Vui lòng đợi dự án hoàn tất trước khi quản lý tài khoản.');
+  if (process.platform === 'win32' && ['login', 'open-chrome'].includes(action)) {
+    const paths = [
+      process.env.CHROME_BIN,
+      ...['C:\\Program Files', 'C:\\Program Files (x86)', process.env.LOCALAPPDATA]
+        .filter(Boolean)
+        .map((d) => path.join(d, 'Google', 'Chrome', 'Application', 'chrome.exe')),
+      ...['C:\\Program Files', 'C:\\Program Files (x86)'].map((d) =>
+        path.join(d, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+      ),
+    ];
+    if (!paths.some((p) => p && fs.existsSync(p)))
+      throw Error(
+        'Không tìm thấy trình duyệt hỗ trợ Muse trên máy. Hãy cài Google Chrome, mở lại Creator rồi bấm Đăng nhập Muse.',
+      );
+  }
+  return studio.account(action, id);
+}
 function start() {
   jobs = new Jobs({
     root: base,
@@ -92,56 +74,59 @@ function start() {
   main.webContents.on('will-navigate', (event) => event.preventDefault());
   main.webContents.session.setPermissionRequestHandler((_, __, cb) => cb(false));
   main.on('close', (e) => {
-    if (!closing && jobs.current) {
-      e.preventDefault();
-      if (
-        dialog.showMessageBoxSync(main, {
-          type: 'warning',
-          buttons: ['Quay lại', 'Dừng và đóng'],
-          cancelId: 0,
-          message: 'Quá trình dựng đang chạy. Muse có thể tiếp tục tính lượt đã gửi.',
-        }) === 1
-      ) {
-        closing = true;
-        jobs.cancel(jobs.current.id);
-        app.quit();
-      }
-    } else if (!closing && launching) {
-      e.preventDefault();
-      closing = true;
-      app.quit();
-      setTimeout(() => {
-        closing = false;
-      }, 800);
-    }
+    if (closing) return;
+    e.preventDefault();
+    if (quitting) return;
+    if (
+      (jobs.current || studio.logging) &&
+      dialog.showMessageBoxSync(main, {
+        type: 'warning',
+        buttons: ['Quay lại', 'Dừng và đóng'],
+        defaultId: 0,
+        cancelId: 0,
+        message: jobs.current
+          ? 'Quá trình dựng đang chạy. Muse có thể tiếp tục tính lượt đã gửi.'
+          : 'Thao tác tài khoản đang chạy. Bạn muốn đóng ứng dụng?',
+      }) !== 1
+    )
+      return;
+    if (jobs.current) jobs.cancel(jobs.current.id);
+    quit();
   });
   main.once('ready-to-show', () => main.show());
   const operations = {
     list: () => jobs.all(),
     start: (d) => jobs.start(d),
+    remix: (d) => jobs.remix(d),
     resume: (id) => jobs.start(null, id),
     cancel: (id) => jobs.cancel(id),
     status: () => studio.status(),
-    login: () => studio.login(),
-    quota: (id) => studio.quota(id),
-    connect: async () => {
-      const w = await studio.getWindow();
-      const s = await studio.status();
-      if (s.licensed) {
-        main.show();
-        main.focus();
-      } else {
-        w.show();
-        w.focus();
-      }
-      return s;
+    login: () => account('login'),
+    quota: (id) => account('quota', id),
+    toggle: (id) => account('toggle', id),
+    reconnect: (id) => account('open-chrome', id),
+    remove: (id) => account('remove', id),
+    assets: () => studio.assets(),
+    previewAsset: async (name) => {
+      const file = (await studio.assets()).find((f) => f.name === name);
+      if (!file) throw Error('Tệp này không còn trong thư viện Muse.');
+      const dir = await fs.promises.realpath((await studio.init()).mediaDir);
+      const full = await fs.promises.realpath(path.join(dir, file.name));
+      if (path.dirname(full) !== dir) throw Error('Tệp nằm ngoài thư viện.');
+      return pathToFileURL(full).href;
     },
-    studio: async () => {
-      const w = await studio.getWindow();
-      w.show();
-      w.focus();
+    saveAsset: async (name) => {
+      const file = (await studio.assets()).find((f) => f.name === name);
+      if (!file) throw Error('Tệp này không còn trong thư viện Muse.');
+      const r = await dialog.showSaveDialog(main, { title: 'Lưu tệp gốc', defaultPath: file.name });
+      if (r.canceled) return false;
+      await studio.media({ filename: name }, r.filePath);
       return true;
     },
+    photos: (id) =>
+      Array.from({ length: Math.min(8, jobs.list.get(id)?.opts.photoCount || 0) }, (_, i) =>
+        fs.readFileSync(jobs.path(id, 'photo-' + i + '.jpg'), 'base64'),
+      ),
     portrait: (id) =>
       jobs.list.get(id)?.opts.model === 'custom'
         ? fs.readFileSync(jobs.path(id, 'portrait.jpg'), 'base64')
@@ -172,6 +157,9 @@ function start() {
     )
       return { error: 'Thao tác không hợp lệ' };
     try {
+      if (quitting) throw Error('Đang đóng ứng dụng.');
+      if (studio.logging && ['start', 'resume'].includes(key))
+        throw Error('Hãy chờ thao tác tài khoản hoàn tất.');
       return { value: await operations[key](arg) };
     } catch (err) {
       return { error: clean(err) };
@@ -195,6 +183,6 @@ else {
       app.quit();
     });
   app.on('window-all-closed', () => {
-    if (!launching) app.quit();
+    app.quit();
   });
 }

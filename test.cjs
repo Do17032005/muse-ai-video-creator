@@ -24,7 +24,65 @@ const opts = {
   },
 };
 const cmd = (args) => cp.execFileSync('ffmpeg', ['-v', 'error', '-y', ...args]);
+async function accountTests() {
+  const { Muse } = require('./engine/muse.cjs');
+  let attempts = 0,
+    stopped = false;
+  let profiles = [];
+  const ops = [];
+  const mock = async () => {
+    if (++attempts === 1) throw Error('Offline');
+    return {
+      close: async () => {
+        stopped = true;
+      },
+      request: async (route, options) => {
+        const json = (d) => new Response(JSON.stringify(d));
+        if (route === '/admin/license/status') return json({ valid: true });
+        if (route === '/admin/accounts') return json({ accounts: profiles });
+        if (route === '/admin/media')
+          return json({ media: [{ name: 'example.mp4', type: 'video' }, { name: '../private.txt' }] });
+        ops.push([route, options.method]);
+        if (route === '/admin/accounts/browser-login')
+          profiles = [
+            { name: 'Demo', id: 'demo_1', status: 'live', use_count: 5, privateField: 'redact-me' },
+          ];
+        if (route.endsWith('/quota')) profiles[0].quota = { used_percent: '23%' };
+        if (route.endsWith('/toggle')) profiles[0].status = 'disabled';
+        if (options.method === 'DELETE') profiles = [];
+        return json({ ok: true });
+      },
+    };
+  };
+  const muse = new Muse(mock);
+  await assert.rejects(muse.status(), /Offline/);
+  await Promise.all([muse.status(), muse.status()]);
+  assert.equal(attempts, 2);
+  const account = muse.account('login');
+  await assert.rejects(muse.account('login'));
+  const result = await account;
+  assert.equal(result.accounts[0].live, true);
+  assert(!JSON.stringify(result).includes('redact-me'));
+  assert.equal((await muse.account('quota', 'demo_1')).accounts[0].quota, '23%');
+  assert.equal((await muse.assets()).length, 1);
+  await assert.rejects(muse.account('remove', '../wrong'));
+  await assert.rejects(muse.fetch('/admin/settings'));
+  await muse.ready('demo_1');
+  await muse.account('open-chrome', 'demo_1');
+  await muse.account('toggle', 'demo_1');
+  await assert.rejects(muse.ready('demo_1'));
+  assert.equal((await muse.account('remove', 'demo_1')).accounts.length, 0);
+  assert.equal(ops.length, 5);
+  assert.equal(ops.at(-1)[1], 'DELETE');
+  await muse.close();
+  assert(stopped);
+  console.log(
+    'Account fixtures: retry, safe fields, duplicate login, quota, sign-in, disable and removal passed.',
+  );
+}
+
 async function test() {
+  await accountTests();
   console.log('Test fixtures', root);
   assert.throws(() => inputs(opts, true));
   assert.throws(() => inputs({ ...opts, ratio: 'xyz' }));
@@ -114,6 +172,27 @@ async function test() {
   console.log(result.status, result.error, result.meta);
   assert.equal(result.status, 'done');
   assert.equal(requests.length, 4);
+  const noMuse = new Jobs({ root, url: (id) => id });
+  const copy = await noMuse.remix({
+    id,
+    captions: [
+      { title: 'Chữ mới', voice: 'Lời của cảnh đầu' },
+      { title: 'Cảnh sau', voice: '' },
+    ],
+    music: false,
+    text: true,
+    theme: 'night',
+  });
+  await noMuse.task;
+  const edited = noMuse.list.get(copy.id);
+  assert.equal(edited.status, 'done', edited.error);
+  assert.equal(edited.scenes[0].title, 'Chữ mới');
+  assert.equal(edited.scenes[0].voice, 'Lời của cảnh đầu');
+  assert.equal(edited.opts.music, false);
+  assert.notEqual(edited.id, id);
+  assert.equal(noMuse.list.get(id).scenes[0].title, 'Nắng sớm');
+  assert.equal(requests.length, 4);
+  console.log('Local re-edit passed without a Muse account, keeping the original.');
   const q = await j.start({ ...opts, mode: 'local', duration: 10, ratio: '1:1' });
   j.cancel(q.id);
   await j.task;

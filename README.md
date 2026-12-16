@@ -1,28 +1,35 @@
-# Muse AI Video Creator
+# Muse AI Video Creator · 3 trong 1
 
-Ứng dụng Windows dựng video dọc, ngang hoặc vuông từ một ý tưởng tiếng Việt hoặc ID sản phẩm TikTok Shop. Chỉ cần một tài khoản Muse AI để tạo kịch bản, hình và video. Tài khoản phải có quyền dùng các tính năng tương ứng và đủ lượt. Ứng dụng không cần Gemini, SimVids hay tài khoản dịch vụ lồng tiếng riêng.
+Bản Windows 1.1.0 tập trung quy trình tạo video trong một cửa sổ. Với chế độ AI, chỉ cần tài khoản Muse có quyền tạo nội dung và đủ lượt. Chế độ Motion dựng video từ ảnh trên máy.
 
-## Dùng bản Windows cá nhân
+| Thành phần trong bản cá nhân | Thao tác trong Creator |
+| --- | --- |
+| Muse Studio Standard 1.2.0 | Đăng nhập Muse, quản lý tài khoản, viết kịch bản, tạo ảnh và video, kiểm tra hạn mức, xem tệp gốc |
+| SimVids 0.1.9 | Chia cảnh 10 giây, chuyển khung cuối sang cảnh tiếp theo, nối đoạn và cân âm |
+| STK Motion 2.5D | Chuyển động nhiều lớp, lướt ngang, thu phóng, tiêu đề và phụ đề động |
 
-1. Giải nén toàn bộ gói. Cài Chrome nếu máy chưa có. Đóng các bản Muse Studio đang mở.
-2. Chạy **Muse AI Video Creator.exe**. Vào **Tài khoản Muse → Kết nối Muse Studio → Đăng nhập Muse**. Chỉ nhập mật khẩu hoặc mã xác nhận trên trang Muse trong Chrome. Giữ Studio và Chrome mở khi tạo video.
-3. Nhập ý tưởng hoặc chọn **Nhập ZIP / XLSX** với báo cáo **Tất cả thông tin** của TikTok Seller Center. Nhập ID sản phẩm hoặc ID SKU đầy đủ. Xem lại tên, giá, biến thể và ảnh. Lần nhập mới thay thế danh mục cũ.
-4. Chọn **Muse tự chọn** để Muse chọn người mẫu trưởng thành theo sản phẩm, **Mẫu của tôi** để dùng ảnh chân dung có sự đồng ý, hoặc **Không mẫu**. Ảnh riêng chỉ dùng cho dự án được chọn. Khi có sản phẩm, có thể để trống ô ý tưởng.
-5. Chọn thời lượng 10, 20, 30 hoặc 40 giây, tỷ lệ, phong cách và giọng nói. Bấm tạo rồi xác nhận sử dụng lượt. Thử 10 giây trước để kiểm tra.
-6. Vào **Thư viện** để xem tiến độ, mở thư mục hoặc lưu MP4. Xem thêm [hướng dẫn](HUONG-DAN.txt).
+Bản tích hợp tập trung vào các chức năng phục vụ quy trình trên. Kho mã công khai dùng phần dựng độc lập và không phân phối các thành phần riêng của ba công cụ.
 
-## Quy trình
+## Bắt đầu trên Windows
 
-- Muse-Spark viết kịch bản có cấu trúc. Hình ảnh mở đầu được tạo với ảnh sản phẩm và người mẫu nếu đã chọn.
-- Mỗi cảnh tiếp nhận khung cuối của cảnh trước và các ảnh tham chiếu. Hệ thống lưu mã tác vụ để tiếp tục khi mất kết nối ngắn. Muse Studio có thể quên tác vụ đang chạy sau khi đóng ứng dụng. Kiểm tra thư viện Muse trước khi gửi lại.
-- FFmpeg chuẩn hóa và nối video. Lớp chữ chuyển động và nhạc nền tùy chọn được dựng trên máy. Đầu ra cá nhân là MP4 H.264/AAC 30 fps, cạnh ngắn 1080 px. Ứng dụng kiểm tra tệp trước khi báo hoàn tất.
-- Phát âm, độ giống người mẫu, hình dáng sản phẩm và chất lượng ảnh phụ thuộc vào Muse. Phụ đề theo kịch bản và thời lượng từng cảnh, không nhận dạng lại từng từ. Hãy duyệt kỹ trước khi đăng.
+1. Thoát bản cũ, giải nén toàn bộ ZIP vào thư mục mới và mở **Muse AI Video Creator.exe**. Không cần mở ba ứng dụng riêng.
+2. Bấm **Đăng nhập Muse** ở góc trên bên phải. Chỉ xác thực trên trang Muse trong Chrome hoặc Edge. Giữ phiên trình duyệt mở khi tạo video AI. Creator tự khởi động mô-đun Muse khi cần và lưu phiên riêng trên máy. Có thể cần đăng nhập lại lần đầu sau khi cập nhật.
+3. Mở **Tài khoản Muse** để chọn tài khoản tạo hình và video, kiểm tra hạn mức, thêm, tạm ngưng, đăng nhập lại hoặc gỡ khỏi danh sách. Nếu dùng nhiều tài khoản, Muse có thể tự chọn tài khoản viết kịch bản trong số các tài khoản đang hoạt động.
+4. Chọn **Muse AI** và nhập ý tưởng hoặc chọn **Nhập ZIP / XLSX** rồi dán ID sản phẩm hay SKU trong báo cáo **Tất cả thông tin** của TikTok Seller Center. Kiểm tra ảnh, giá và biến thể. Khi có ID, có thể để trống ý tưởng.
+5. Chọn **Muse tự chọn** cho người mẫu trưởng thành phù hợp, **Mẫu của tôi** cho ảnh chân dung đã được cho phép hoặc **Không mẫu**. Chọn tỷ lệ, phong cách, nhạc và giọng nói. Mặc định Muse viết kịch bản. Bật **Tự viết từng cảnh** nếu muốn tự nhập hình ảnh, hành động và lời thoại.
+6. Chọn 10, 20, 30 hoặc 40 giây và xác nhận sử dụng lượt. Vào **Thư viện** để theo dõi, xem **Tệp gốc Muse** hoặc lưu bản MP4. Xem thêm [hướng dẫn và xử lý lỗi đăng nhập](HUONG-DAN.txt).
+
+## Dựng và chỉnh sửa trên máy
+
+- **Motion 2.5D** dùng ảnh sản phẩm từ danh mục hoặc tối đa 8 ảnh riêng. Có thể dùng dấu `|` để chia chữ giữa các cảnh. Nếu không có ảnh, nền mặc định là cảnh khinh khí cầu. Không dùng lượt Muse.
+- Trong **Thư viện**, mở một video AI đã hoàn tất, chọn **Chữ & nhạc** để sửa tiêu đề và phụ đề hoặc bật tắt nhạc nền. Creator dùng lại bản ghép gốc trên máy, giữ nguyên giọng nói và xuất một dự án mới. Giữ tệp `joined-muse.mp4` trong thư mục dự án.
+- Tệp đầu ra MP4 H.264/AAC 30 fps có cạnh ngắn 1080 px. Phụ đề theo kịch bản và thời lượng cảnh. Hãy kiểm tra phát âm, độ giống mẫu, hình dáng và thông tin sản phẩm trước khi đăng.
 
 ## Dữ liệu và tài khoản
 
 Danh mục được đọc ngay trong ứng dụng. Bộ đọc hỗ trợ mẫu TikTok có trang Template, cột product_id, sku_id, product_name, main_image và image_2 đến image_9. Chỉ đọc giá trị ô, không chạy công thức. ID luôn là chuỗi. Ảnh được tải trực tiếp từ các máy chủ ảnh TikTok được hỗ trợ. Nếu URL hết hạn, xuất lại báo cáo. Gỡ file sẽ xóa danh mục đã lưu ở ứng dụng.
 
-Khi xác nhận tạo video, nội dung đã chọn và ảnh tham chiếu được gửi qua Muse Studio tới Muse. Quản lý phiên đăng nhập ở Muse Studio. Dữ liệu dự án gồm ảnh và video được lưu trong thư mục Videos/Muse Creator. Bấm Dừng trên máy không đảm bảo Muse hủy yêu cầu đã nhận.
+Khi xác nhận tạo video AI, nội dung và ảnh tham chiếu được gửi đến Muse. Bộ điều phối dùng các mô-đun xử lý từ gói Muse đã kiểm tra SHA-256, với kiểm tra quyền của bản Standard, phiên nội bộ tách biệt và cơ chế mã hóa của hệ điều hành. Giao diện Creator không thu mật khẩu. Gỡ tài khoản chỉ gỡ khỏi danh sách trên máy. Dữ liệu dự án gồm ảnh và video được lưu trong thư mục Videos/Muse Creator. Bấm Dừng trên máy không đảm bảo Muse hủy yêu cầu đã nhận.
 
 ## Chạy thử từ mã nguồn
 
@@ -38,7 +45,7 @@ Mở http://127.0.0.1:3000. Bản web kiểm tra được danh mục, giao diệ
 
 ## Tự đóng gói Windows x64
 
-Mã công khai có bộ ghép cảnh và hiệu ứng độc lập. Để kết nối Muse, dùng bản Muse Studio 1.2.0 Standard tương thích mà bạn được phép sử dụng, cùng FFmpeg và FFprobe cho Windows có libx264 và AAC. Script kiểm tra SHA-256 của bản Studio và Electron trước khi đóng gói. Ví dụ trong PowerShell tại thư mục gốc của dự án, trên máy đã cài Node.js và npm.
+Mã công khai có bộ ghép cảnh và hiệu ứng độc lập. Để tích hợp Muse, dùng bản Muse Studio 1.2.0 Standard tương thích mà bạn được phép sử dụng, cùng FFmpeg và FFprobe cho Windows có libx264 và AAC. Script kiểm tra SHA-256 của bản Studio và Electron trước khi đóng gói. Ví dụ trong PowerShell tại thư mục gốc của dự án, trên máy đã cài Node.js và npm.
 
 ```powershell
 .\build-windows.ps1 -MuseAsar 'D:\Muse-Studio-1.2.0\resources\app.asar' -FfmpegFolder 'D:\ffmpeg\bin'
@@ -48,4 +55,4 @@ Mở thư mục mới bên trong build. Gói cá nhân có thêm các thành ph�
 
 ## Kiểm thử
 
-Lệnh `npm test` dùng ảnh và video hình học tạo tại chỗ để kiểm tra truyền ảnh mẫu, ảnh sản phẩm, nối khung cuối, phục hồi sự cố, hủy và xuất MP4 hai cảnh. Không gửi yêu cầu tính lượt thật. Xác thực tài khoản và tạo video thực tế cần được kiểm tra trên Windows với phiên Muse hợp lệ.
+Lệnh `npm test` mô phỏng quản lý tài khoản, kiểm tra sửa phụ đề và nhạc, dùng ảnh và video hình học tạo tại chỗ để kiểm tra truyền ảnh mẫu, ảnh sản phẩm, nối khung cuối, phục hồi sự cố, hủy và xuất MP4 hai cảnh. Không gửi yêu cầu tính lượt thật. Xác thực tài khoản và tạo video thực tế cần được kiểm tra trên Windows với phiên Muse hợp lệ.

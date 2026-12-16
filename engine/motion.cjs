@@ -230,7 +230,93 @@ function textLines(c, str, width, size, font, cap) {
   }
   return { rows, size };
 }
-function painter(w, h, opts, scenes, live = false) {
+// Photo cards move independently of the light, background, typography and foreground elements.
+function photoScene(c, w, h, k, t, z, span, idx, photos, move) {
+  const u = Math.min(w, h),
+    f = themes[k],
+    im = photos[idx % photos.length];
+  const fraction = z / span,
+    drift = Math.sin(t * 0.63),
+    side = idx % 2 ? -1 : 1;
+  const enter = easeExpoOut(z / 0.72),
+    leave = easeInOut((z - span + 0.4) / 0.4);
+  const bg = c.createLinearGradient(0, 0, w, h);
+  bg.addColorStop(0, f[0]);
+  bg.addColorStop(0.45, f[7]);
+  bg.addColorStop(1, f[8]);
+  c.fillStyle = bg;
+  c.fillRect(0, 0, w, h);
+  const x = w * (0.45 + drift * 0.15),
+    y = h * 0.26;
+  const shine = c.createRadialGradient(x, y, 0, x, y, u * 0.8);
+  shine.addColorStop(0, f[2] + '92');
+  shine.addColorStop(1, f[2] + '00');
+  c.fillStyle = shine;
+  c.fillRect(0, 0, w, h);
+  c.save();
+  c.translate(w / 2, h * 0.335);
+  c.rotate(0.12 * drift);
+  for (let j = 0; j < 4; j++) {
+    c.beginPath();
+    c.ellipse(0, 0, u * (0.46 + j * 0.069), u * (0.16 + j * 0.038), -0.22, 0, tau);
+    c.strokeStyle = '#ffffff24';
+    c.lineWidth = u * 0.002;
+    c.stroke();
+  }
+  c.restore();
+  function dots(front) {
+    for (let i = 0; i < 10; i++) {
+      const p = i * 0.716,
+        a = (i * 0.618 + (front ? 0.044 : 0.012) * t) % 1,
+        radius = u * (front ? 0.008 : 0.003) * (1 + Math.sin(p) + 0.7);
+      c.beginPath();
+      c.arc(w * a, h * (0.4 + 0.33 * Math.sin(p + 1 + t * 0.2)), radius, 0, tau);
+      c.fillStyle = front ? f[9] + '83' : '#ffffff60';
+      c.fill();
+    }
+  }
+  dots(false);
+  c.save();
+  const maxW = w * 0.78,
+    maxH = h * 0.454,
+    scale = Math.min(maxW / im.width, maxH / im.height);
+  const iw = im.width * scale,
+    ih = im.height * scale,
+    pad = u * 0.009;
+  const dx =
+    side *
+    ((1 - enter) * 0.62 -
+      leave * 0.6 +
+      (move === 'pan' ? (fraction - 0.5) * 0.16 : move === 'depth' ? 0.024 * drift : 0));
+  c.translate(w * 0.5 + dx * u, h * 0.341 + (move === 'depth' ? u * 0.014 * Math.cos(t * 1.6) : 0));
+  if (move === 'depth') c.rotate(side * ((1 - enter) * -0.21 + (0.5 - fraction) * 0.091));
+  const zoom = (move === 'zoom' ? 0.89 + 0.2 * fraction : 0.97 + 0.045 * fraction) * (0.86 + 0.14 * enter);
+  c.scale(zoom, zoom);
+  c.globalAlpha = clamp01(enter - leave);
+  function card(dx, dy, margin, fill) {
+    c.beginPath();
+    c.roundRect(dx - iw / 2 - margin, dy - ih / 2 - margin, iw + margin * 2, ih + margin * 2, u * 0.034);
+    c.fillStyle = fill;
+    c.fill();
+  }
+  if (move === 'depth') {
+    c.save();
+    c.rotate(0.105 * side);
+    card(-u * 0.03 * side, u * 0.02, pad, f[2] + 'a8');
+    c.restore();
+    c.save();
+    c.rotate(-0.088 * side);
+    card(u * 0.024 * side, u * 0.012, pad, f[9] + 'b2');
+    c.restore();
+  }
+  card(0, 0, pad, '#fff');
+  card(0, 0, 0, '#fff');
+  c.clip();
+  c.drawImage(im, -iw / 2, -ih / 2, iw, ih);
+  c.restore();
+  dots(true);
+}
+function painter(w, h, opts, scenes, live = false, photos = []) {
   const canvas = createCanvas(w, h),
     c = canvas.getContext('2d'),
     u = Math.min(w, h),
@@ -243,8 +329,9 @@ function painter(w, h, opts, scenes, live = false) {
       idx = Math.min(scenes.length - 1, Math.floor(t / span)),
       part = scenes[idx],
       z = t - idx * span;
-    if (!live) landscape(c, w, h, k, t);
-    if (live && !opts.text) {
+    if (photos.length) photoScene(c, w, h, k, t, z, span, idx, photos, opts.movement);
+    else if (!live) landscape(c, w, h, k, t);
+    if ((live || photos.length) && !opts.text) {
       c.restore();
       return canvas;
     }
@@ -307,7 +394,7 @@ function painter(w, h, opts, scenes, live = false) {
       c.fillText(
         String(idx + 1).padStart(2, '0') + '   /   ' + String(scenes.length).padStart(2, '0'),
         w / 2,
-        h * 0.106,
+        h * (photos.length ? 0.057 : 0.106),
       );
       const r = 0.048 * u;
       c.fillStyle = '#ffffff33';

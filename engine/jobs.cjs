@@ -50,17 +50,54 @@ class Jobs {
       .slice(0, 100)
       .map((j) => this.view(j));
   }
-  async start(data, oldId) {
+  async remix({ id, captions, music, text, theme }) {
+    const source = this.list.get(id);
+    if (
+      this.cloud ||
+      source?.status !== 'done' ||
+      source.opts.mode !== 'muse' ||
+      !Array.isArray(captions) ||
+      captions.length !== source.scenes.length
+    )
+      throw Error('Không có video Muse để sửa.');
+    const storyboard = source.scenes.map((s, i) => ({
+      visual: s.visual,
+      title: captions[i].title,
+      voice: captions[i].voice,
+    }));
+    const options = {
+      ...source.opts,
+      model: 'none',
+      account: '',
+      product: undefined,
+      storyboard,
+      voice: 'Không lời',
+      music,
+      text,
+      theme,
+      idea: 'Bản chỉnh sửa · ' + source.opts.idea,
+    };
+    return this.start(options, null, id);
+  }
+  async start(data, oldId, sourceId) {
     if (this.current) throw Error('Đang xử lý một dự án. Hãy chờ hoặc dừng dự án đó.');
     const old = oldId ? this.list.get(oldId) : null;
     if (oldId && (!old || old.status === 'done')) throw Error('Không thể tiếp tục dự án này.');
     const opts = inputs(old ? old.opts : data, this.cloud);
+    const recut = sourceId || old?.opts.recut;
+    if (recut) {
+      if (this.cloud || opts.mode !== 'muse' || !opts.storyboard)
+        throw Error('Dự án chỉnh sửa không hợp lệ.');
+      opts.recut = recut;
+    }
     const id = oldId || crypto.randomBytes(10).toString('hex'),
       dir = this.path(id);
     const a = new AbortController();
     this.current = { a, id };
     try {
-      if (opts.mode === 'muse') await this.studio.ready(opts.account);
+      if (opts.mode === 'muse' && !recut) await this.studio.ready(opts.account);
+      if (recut && !fs.existsSync(this.path(oldId || recut, 'joined-muse.mp4')))
+        throw Error('Thiếu bản ghép gốc. Không thể chỉnh sửa. Chưa dùng lượt Muse.');
       if (
         opts.model === 'custom' &&
         !old &&
@@ -69,7 +106,28 @@ class Jobs {
           !/^\/9j\/[A-Za-z0-9+/=]+$/.test(data.modelImage))
       )
         throw Error('Chọn lại ảnh người mẫu JPG, PNG hoặc WebP.');
+      if (
+        opts.photoCount &&
+        !old &&
+        (!Array.isArray(data.photos) ||
+          data.photos.length !== opts.photoCount ||
+          opts.product ||
+          data.photos.some(
+            (b) => typeof b !== 'string' || b.length > 3000000 || !/^\/9j\/[A-Za-z0-9+/=]+$/.test(b),
+          ))
+      )
+        throw Error('Chọn lại ảnh làm video.');
       fs.mkdirSync(dir, { recursive: true });
+      if (sourceId)
+        await fs.promises.copyFile(
+          this.path(sourceId, 'joined-muse.mp4'),
+          this.path(id, 'joined-muse.mp4'),
+          fs.constants.COPYFILE_FICLONE,
+        );
+      if (opts.photoCount && !old)
+        data.photos.forEach((b, i) =>
+          fs.writeFileSync(this.path(id, 'photo-' + i + '.jpg'), Buffer.from(b, 'base64')),
+        );
       if (opts.model === 'custom' && !old)
         fs.writeFileSync(this.path(id, 'portrait.jpg'), Buffer.from(data.modelImage, 'base64'));
 

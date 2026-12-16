@@ -1,23 +1,31 @@
-MUSE AI VIDEO CREATOR • WINDOWS 64-BIT
-Bản cá nhân 1.0
+MUSE AI VIDEO CREATOR • 3 TRONG 1
+Bản cá nhân 1.1.0 • Windows 10/11 x64
 
 BẮT ĐẦU
-Giải nén toàn bộ thư mục vào một vị trí bạn có quyền ghi. Đừng chạy ngay trong file ZIP. Cần Windows 10/11 x64, Google Chrome và Internet khi dùng Muse. Chỉ mở gói từ nguồn bạn tin cậy. Bản dựng cá nhân chưa ký số.
+1. Thoát bản Creator cũ. Giải nén toàn bộ ZIP vào thư mục mới. Chạy Muse AI Video Creator.exe. Kiểm tra góc dưới có Windows · v1.1.0. Bản cá nhân chưa ký số, chỉ dùng gói bạn tin cậy.
+2. Bấm Đăng nhập Muse ở góc trên bên phải. Creator tự khởi động bộ xử lý Muse. Xác thực trên trang Muse trong Chrome hoặc Edge rồi quay lại Creator. Chỉ nhập mã và mật khẩu trên trang Muse. Giữ phiên trình duyệt của Muse mở trong lúc tạo video AI.
+3. Vào Tài khoản Muse để chọn tài khoản dùng tạo hình và video, kiểm tra hạn mức, đăng nhập lại, tạm ngưng hoặc gỡ khỏi danh sách trên máy. Nếu chỉ có một tài khoản, Creator sẽ tự chọn. Nếu có nhiều tài khoản hoạt động, Muse có thể tự chọn tài khoản viết kịch bản. Hãy tạm ngưng những tài khoản bạn không muốn dùng.
 
-1. Đóng các bản Muse Studio khác. Chạy Muse AI Video Creator.exe.
-2. Mở Tài khoản Muse, bấm Kết nối Muse Studio rồi chọn Đăng nhập Muse. Hoàn tất trên trang Muse trong Chrome. Đừng gửi mã xác nhận hoặc mật khẩu cho ai. Nếu cửa sổ Studio che cửa sổ chính, thu nhỏ nó. Để cả Studio và Chrome mở khi tạo video.
-3. Xem tên tài khoản, trạng thái và bấm Kiểm tra hạn mức nếu cần. Nếu phiên đã có sẵn, bạn có thể dùng ngay. Muốn gỡ tài khoản hãy mở mục Nick Muse.ai ở cửa sổ Studio.
+Bạn không cần cài hoặc mở riêng Muse Studio, SimVids hay STK Motion. Phiên của bản này được lưu riêng trong hồ sơ Windows, nên có thể cần đăng nhập một lần dù đã dùng Muse ở nơi khác.
 
-VIDEO TỪ ID SẢN PHẨM
-4. Nhấn Nhập ZIP / XLSX, chọn file xuất Tất cả thông tin từ TikTok Seller Center. Đợi số sản phẩm hiện ra. File ZIP chứa nhiều bảng cũng được. Danh mục được lưu trên máy. Mỗi lần nhập mới sẽ thay thế danh mục cũ.
-5. Dán nguyên ID sản phẩm hoặc ID SKU, giữ đủ chữ số. Kiểm tra ảnh, tên và biến thể. Bấm ảnh để xem lớn. Cần kết nối Internet vì ảnh được tải từ các đường dẫn trong bảng. Nếu link hỏng, hãy nhập file mới từ TikTok.
-6. Chọn Muse tự chọn, Mẫu của tôi hoặc Không mẫu. Nếu dùng mẫu riêng, chọn ảnh chân dung rõ nét PNG, JPG hoặc WebP dưới 12 MB của một người trưởng thành đã đồng ý. Chỉ tải ảnh mà bạn có quyền sử dụng.
-7. Có thể để trống ô ý tưởng. Chọn thời lượng, tỷ lệ, giọng đọc, nhạc, chữ và phong cách. Bấm tạo, xem lại thông tin, xác nhận dùng lượt Muse. Nên thử 10 giây trước.
+NẾU BẤM ĐĂNG NHẬP MÀ CHƯA THẤY TRÌNH DUYỆT
+Mở Tài khoản Muse để đọc thông báo đang hiển thị. Khi đang chờ xác thực, nhấn Alt+Tab để tìm cửa sổ trình duyệt của Muse. Hãy hoàn tất trong 4 phút. Nếu hết thời gian, bấm Đăng nhập Muse lại. Đảm bảo kết nối Internet, cài Chrome hoặc Edge và giải nén đủ thư mục resources. Nếu lỗi mã hóa, hãy mở bằng đúng tài khoản Windows đã dùng trước đó. Không gửi mật khẩu, mã xác nhận hoặc dữ liệu phiên khi nhờ hỗ trợ.
 
-VIDEO TỪ Ý TƯỞNG
-Bỏ chọn ID và viết yêu cầu của bạn. Chế độ Muse AI sẽ tạo hình và video. Motion mẫu dùng nền khinh khí cầu cố định, chữ, nhạc, không dùng tài khoản hay tạo giọng đọc. Tách từng ý ngắn bằng dấu |.
+VIDEO AI TỪ ID SẢN PHẨM
+Chọn Muse AI → Nhập ZIP / XLSX. Dùng báo cáo Tất cả thông tin từ TikTok Seller Center. Đợi số sản phẩm hiện ra. ZIP có thể chứa nhiều bảng. Lần nhập mới thay thế danh mục trên máy.
+Dán nguyên ID sản phẩm hoặc ID SKU. Kiểm tra tên, ảnh, giá và biến thể. Bấm ảnh để xem lớn. Ảnh cần Internet vì lấy từ đường dẫn trong bảng. Nếu đường dẫn hết hạn, hãy xuất lại báo cáo.
+Chọn Muse tự chọn, Mẫu của tôi hoặc Không mẫu. Ảnh riêng phải là ảnh người trưởng thành cho phép sử dụng, rõ mặt, PNG, JPG hoặc WebP dưới 12 MB.
+Để trống ô ý tưởng nếu muốn Muse tự viết nội dung theo sản phẩm. Chọn thời lượng, tỷ lệ, giọng đọc, nhạc, chữ và phong cách. Bấm tạo rồi xem kỹ thông tin trước khi xác nhận sử dụng lượt Muse. Nên thử 10 giây trước.
 
-THEO DÕI VÀ LƯU
-Mỗi lần chạy, Muse-Spark lên kịch bản, Muse tạo ảnh đầu và 1–4 đoạn dài 10 giây. Hệ thống lấy khung cuối cho đoạn tiếp, sau đó ghép đoạn, thêm nhạc và chữ. Ảnh, khuôn mặt, giọng nói, giá và chữ cần được kiểm tra trước khi đăng.
-Trong Thư viện, chọn dự án, nhấn Lưu MP4 hoặc Mở thư mục. Dự án được lưu trong Videos / Muse Creator. Nút Dừng trên máy ngừng xử lý cục bộ. Yêu cầu đã gửi cho Muse có thể tiếp tục tính lượt. Có thể tiếp tục khi mã tác vụ vẫn còn hiệu lực. Nếu đóng Studio, mã tác vụ đang chạy có thể hết hiệu lực. Kiểm tra Thư viện Media của Muse trước khi tạo lại.
-Khi dùng sản phẩm, chỉ thông tin đã chọn và tối đa ba ảnh mỗi yêu cầu được chuyển đến Muse. Ảnh mẫu nằm trong thư mục dự án nếu được dùng. Gỡ file chỉ xóa danh mục cục bộ. Xóa thư mục dự án tương ứng nếu không muốn giữ bản sao cục bộ. Kiểm tra cả thư viện Muse.
+VIDEO AI TỪ Ý TƯỞNG
+Bỏ chọn ID rồi nhập nội dung của bạn. Theo mặc định, Muse viết kịch bản và tạo ảnh đầu cùng 1–4 đoạn dài 10 giây. Bạn cũng có thể bật Tự viết từng cảnh để nhập tiêu đề, hành động và lời thoại. Creator chuyển khung cuối sang cảnh tiếp theo, ghép các đoạn, cân âm, thêm chữ và nhạc rồi kiểm tra tệp MP4. Duyệt lại nội dung và hình ảnh trước khi đăng.
+
+MOTION 2.5D TRÊN MÁY
+Chọn Motion 2.5D. Nhập ID sản phẩm hoặc bấm Thêm ảnh để chọn tối đa 8 ảnh riêng. Chọn Nhiều lớp, Lướt ngang hoặc Thu phóng. Nhập các dòng chữ cách nhau bằng dấu |. Khi có sản phẩm, có thể để trống để dùng thông tin từ danh mục. Tùy thời lượng, ứng dụng dùng tối đa một ảnh mỗi 2,5 giây. Nếu không chọn ảnh, Creator dùng nền khinh khí cầu. Chế độ này không tạo người mẫu, giọng đọc hay dùng lượt Muse.
+
+THƯ VIỆN VÀ CHỈNH SỬA
+Vào Thư viện để xem tiến độ và mở dự án. Chọn Tệp gốc Muse để xem hoặc lưu ảnh và clip gốc từ Muse. Chọn video AI đã hoàn tất → Chữ & nhạc để sửa tiêu đề và phụ đề, bật hoặc tắt nhạc nền rồi xuất bản sao. Bản gốc giữ nguyên. Giọng nói đã thu không thay đổi. Không cần dùng lượt Muse cho bản sao. Cần giữ tệp joined-muse.mp4 trong thư mục dự án.
+Bấm Lưu MP4 hoặc Mở thư mục để lấy video. Nút Dừng chỉ ngừng xử lý cục bộ. Muse có thể tiếp tục xử lý và tính lượt đã gửi. Tiếp tục dùng lại đoạn có sẵn nếu mã tác vụ còn hiệu lực. Kiểm tra Tệp gốc Muse trước khi gửi lại để tránh mất thêm lượt.
+
+DỮ LIỆU TRÊN MÁY
+Ảnh, thông tin sản phẩm, kịch bản và video của dự án nằm ở Videos / Muse Creator. Gỡ file chỉ xóa danh mục lưu trong ứng dụng. Gỡ tài khoản khỏi danh sách không xóa tài khoản tại Muse, dữ liệu dự án hay mọi phiên trên trình duyệt. Không chia sẻ thư mục dữ liệu cá nhân.

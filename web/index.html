@@ -8,7 +8,7 @@
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: https://*.ibyteimg.com; media-src 'self' file:; object-src 'none'; base-uri 'none'"
     />
     <link rel="icon" href="data:," />
-    <title>Muse AI Video Creator</title>
+    <title>Muse AI Video Creator · 3 trong 1</title>
     <link rel="stylesheet" href="style.css" />
     <script defer src="icons.js"></script>
     <script defer src="catalog.js"></script>
@@ -29,16 +29,17 @@
               d="M2 29V9A4 4 0 0 1 9 6L19 18L29 6Q36 2 36 10V28Q36 35 29 32V17L22 26Q19 30 16 26L9 17V32Q2 35 2 29"
               fill="url(#a)"
             /></svg
-          >Muse <em>Video Creator</em></a
+          >Muse <em>Video Creator</em><span class="three">3 trong 1</span></a
         >
         <nav>
           <button id="createTab" class="current"><i data-i="Clapperboard"></i>Tạo video</button
           ><button id="libTab"><i data-i="LibraryBig"></i>Thư viện</button>
+          <button id="accountsTab"><i data-i="CircleUserRound"></i>Tài khoản Muse</button>
         </nav>
         <div class="actions">
           <button class="ghost" id="help" aria-label="Hướng dẫn" title="Hướng dẫn">
             <i data-i="CircleHelp"></i></button
-          ><button class="outline" id="account"><i data-i="CircleUserRound"></i>Tài khoản Muse</button
+          ><button class="outline" id="account"><i data-i="LogIn"></i>Đăng nhập Muse</button
           ><a class="download" id="win" href="/windows" hidden
             ><i data-i="MonitorDown"></i>Tải bản Windows</a
           >
@@ -50,11 +51,11 @@
         <div class="heading">
           <div>
             <h1>Studio sáng tạo</h1>
-            <p id="tagline">Từ ý tưởng đến video hoàn chỉnh với Muse AI.</p>
+            <p id="tagline">Muse AI tạo cảnh · SimVids ghép video · STK Motion tạo chuyển động 2.5D.</p>
           </div>
           <div class="modebox">
             <button id="live"><i data-i="Sparkles"></i>Muse AI</button
-            ><button id="local"><i data-i="Layers3"></i>Motion mẫu</button>
+            ><button id="local"><i data-i="Layers3"></i>Motion 2.5D</button>
           </div>
         </div>
         <div class="grid">
@@ -78,6 +79,23 @@
                 ><button class="link" id="clearCatalog" hidden>Gỡ file</button>
               </div>
               <div id="item" hidden></div>
+            </div>
+            <div id="photoBox" hidden>
+              <div class="row">
+                <label>Ảnh cho Motion 2.5D</label
+                ><button class="link" id="photoPick"><i data-i="Image"></i>Thêm ảnh</button>
+              </div>
+              <input type="file" accept="image/jpeg,image/png,image/webp" multiple id="photoFiles" hidden />
+              <div id="frames"></div>
+              <p id="photosHint"></p>
+              <div id="moveRow" class="row" hidden>
+                <label for="movement">Chuyển động</label
+                ><select id="movement">
+                  <option value="depth">Nhiều lớp</option>
+                  <option value="pan">Lướt ngang</option>
+                  <option value="zoom">Thu phóng</option>
+                </select>
+              </div>
             </div>
             <div id="talent" class="talent">
               <label for="person">Người mẫu</label>
@@ -123,6 +141,11 @@
               </div>
             </div>
             <div class="split"></div>
+            <div class="row switches" id="scriptMode" hidden>
+              <label for="manual"><i data-i="Clapperboard"></i>Tự viết từng cảnh</label
+              ><input type="checkbox" id="manual" />
+            </div>
+            <div id="sceneEditor" hidden></div>
             <div class="row" id="voiceRow">
               <label for="voice"><i data-i="AudioLines"></i>Giọng nói</label
               ><select id="voice">
@@ -184,12 +207,81 @@
             <h1>Thư viện video</h1>
             <p id="libraryNote"></p>
           </div>
-          <button class="outline" id="new"><i data-i="Plus"></i>Video mới</button>
+          <div class="accountActions">
+            <button id="originals" class="outline" hidden><i data-i="Image"></i>Tệp gốc Muse</button
+            ><button class="outline" id="new"><i data-i="Plus"></i>Video mới</button>
+          </div>
         </div>
         <div id="projects"></div>
       </section>
+      <section id="accounts" hidden>
+        <div class="heading">
+          <div>
+            <h1>Tài khoản Muse</h1>
+            <p>Đăng nhập và quản lý tài khoản dùng để tạo ảnh và video.</p>
+          </div>
+          <button id="toCreate" class="outline" hidden>Tạo video <i data-i="ArrowRight"></i></button>
+        </div>
+        <div id="winAccounts" hidden>
+          <div class="panel sessionHero">
+            <span class="avatar"><i data-i="CircleUserRound"></i></span>
+            <div>
+              <h2 id="sessionState">Đang khởi động Muse…</h2>
+              <p id="sessionInfo"></p>
+            </div>
+            <button class="primary" id="sign">Đăng nhập Muse</button>
+          </div>
+          <p id="accountMessage" role="status" hidden></p>
+          <div class="heading">
+            <h2>Tài khoản trên máy <span id="accountCount"></span></h2>
+            <button class="outline" id="sync"><i data-i="RefreshCw"></i>Làm mới</button>
+          </div>
+          <div id="profiles"></div>
+          <p class="fineprint">
+            Chỉ xác thực trên trang Muse. Creator lưu phiên bằng cơ chế mã hóa của hệ điều hành. Khi có
+            nhiều tài khoản hoạt động, Muse có thể tự chọn tài khoản viết kịch bản.
+          </p>
+        </div>
+        <div id="webAccounts" hidden>
+          <div class="panel sessionHero">
+            <span class="avatar"><i data-i="Laptop"></i></span>
+            <div>
+              <h2>Đăng nhập trên bản Windows</h2>
+              <p>
+                Đây là bản xem thử. Bạn có thể thử dựng Motion tại đây. Dùng ứng dụng Windows để quản lý tài
+                khoản Muse trên máy của bạn.
+              </p>
+            </div>
+            <a href="/windows" class="primary"><i data-i="MonitorDown"></i>Tải bản Windows</a>
+          </div>
+          <div class="guide">
+            <article class="panel">
+              <i data-i="FolderOpen"></i>
+              <h2>1. Mở Creator</h2>
+              <p>
+                Giải nén toàn bộ ZIP và chạy Muse AI Video Creator.exe. Các chức năng dựng đã tích hợp sẵn.
+              </p>
+            </article>
+            <article class="panel">
+              <i data-i="LogIn"></i>
+              <h2>2. Đăng nhập Muse</h2>
+              <p>
+                Chọn Đăng nhập Muse ở góc trên bên phải, xác thực trong Chrome hoặc Edge rồi quay lại
+                Creator.
+              </p>
+            </article>
+            <article class="panel">
+              <i data-i="CircleCheck"></i>
+              <h2>3. Quản lý tài khoản</h2>
+              <p>
+                Chọn tài khoản tạo video, kiểm tra hạn mức, tạm ngưng hoặc gỡ tài khoản ngay trong Creator.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
       <footer>
-        <span>Muse AI Video Creator</span><a id="source" href="/source" hidden>Tải mã nguồn</a
+        <span>Muse AI Video Creator · 3 trong 1</span><a id="source" href="/source" hidden>Tải mã nguồn</a
         ><span id="edition"></span>
       </footer>
     </main>

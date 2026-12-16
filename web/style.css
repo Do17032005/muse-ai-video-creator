@@ -970,3 +970,335 @@ footer a {
 #people button {
   font-size: 12px;
 }
+
+.three,
+#accountCount,
+.picked {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 16px;
+  font-weight: 600;
+  color: #cdbfff;
+  background: #33294c;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+#account:not(.online) {
+  color: white;
+  background: #7754d9;
+  border-color: #936aff;
+}
+#accounts {
+  max-width: 1040px;
+  margin: auto;
+}
+.sessionHero,
+.profileTop,
+.accountActions,
+.quotaLabel {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.sessionHero {
+  background: radial-gradient(ellipse 80% 150% at 0 0, #342650, transparent), #1b1925;
+  padding: 32px;
+  gap: 22px;
+  border-color: #493c64;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 50px;
+  height: 50px;
+  border-radius: 16px;
+  color: #c7afff;
+  background: #332a4b;
+}
+.avatar .ico,
+.guide .ico {
+  width: 26px;
+  height: 26px;
+}
+.sessionHero .avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  background: #9975ff38;
+  color: #e5d9ff;
+}
+.sessionHero .avatar .ico {
+  width: 35px;
+  height: 35px;
+}
+.sessionHero div {
+  flex: 1;
+}
+.sessionHero p,
+.guide p,
+.profileTop p {
+  margin-top: 6px;
+  font-size: 13px;
+  max-width: 590px;
+  color: #bdbaca;
+}
+#accountMessage,
+.fineprint,
+.emptyAccounts {
+  padding: 20px;
+  color: #ada9c1;
+  font-size: 13px;
+}
+#accountMessage {
+  color: #a1ecce;
+  background: #193630;
+  border-radius: 12px;
+  margin-top: 16px;
+  padding: 14px 18px;
+}
+#accountMessage.warn {
+  background: #351f2c;
+  color: #ffc2bf;
+}
+#profiles,
+.guide {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 405px), 1fr));
+  gap: 16px;
+}
+.profile,
+.guide article {
+  padding: 24px;
+}
+.profileTop h2,
+.guide h2 {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.picked {
+  background: #1e3631;
+  color: #9ce1c0;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.quotaLabel {
+  justify-content: space-between;
+  margin: 22px 0 10px;
+  color: #cccbd7;
+  font-size: 13px;
+}
+#profiles progress {
+  display: block;
+  border: none;
+  height: 6px;
+  width: 100%;
+  accent-color: #a985ff;
+}
+#profiles progress::-webkit-progress-bar {
+  background: #302f3b;
+  border-radius: 4px;
+}
+#profiles progress::-webkit-progress-value {
+  background: #a985ff;
+  border-radius: 4px;
+}
+.accountActions {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.profile .accountActions {
+  margin-top: 22px;
+}
+.profile .outline {
+  font-size: 12px;
+  padding: 8px 10px;
+  gap: 6px;
+}
+.profile .outline .ico {
+  width: 15px;
+  height: 15px;
+}
+.profile .remove {
+  color: #ffb7b1;
+}
+.guide {
+  margin-top: 22px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.guide .ico {
+  color: #b79eff;
+  margin-bottom: 15px;
+}
+#originalList {
+  max-height: 58vh;
+  overflow-y: auto;
+}
+#originalList button {
+  width: 100%;
+  gap: 12px;
+  white-space: normal;
+  text-align: left;
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+}
+#originalList span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+#originalList small {
+  display: block;
+  color: var(--quiet);
+  margin-top: 5px;
+}
+@media (max-width: 1050px) {
+  .three {
+    font-size: 10px;
+    padding: 4px 6px;
+  }
+  .nav nav {
+    gap: 14px;
+  }
+  .nav nav button {
+    font-size: 13px;
+    gap: 5px;
+  }
+}
+@media (max-width: 880px) {
+  .nav {
+    height: auto;
+    flex-wrap: wrap;
+    padding-top: 12px;
+    gap: 6px;
+  }
+  .nav nav {
+    order: 3;
+    width: 100%;
+    height: 45px;
+    justify-content: space-evenly;
+  }
+  .sessionHero {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 23px;
+    gap: 15px;
+  }
+  .guide {
+    grid-template-columns: 1fr;
+  }
+  .guide article {
+    padding: 18px;
+  }
+  .guide .ico {
+    float: left;
+    margin-right: 12px;
+  }
+  .guide p {
+    clear: both;
+  }
+  .profileTop {
+    flex-wrap: wrap;
+  }
+  .three {
+    display: none;
+  }
+}
+@media (max-width: 400px) {
+  .nav nav button {
+    font-size: 12px;
+  }
+  .nav nav {
+    gap: 6px;
+  }
+  .nav .actions {
+    gap: 3px;
+  }
+  .nav .mark {
+    gap: 4px;
+  }
+  .nav .mark svg {
+    width: 27px;
+  }
+}
+#photosHint {
+  font-size: 12px;
+  margin-top: 7px;
+}
+#moveRow {
+  margin-top: 12px;
+}
+#frames {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#frames button {
+  position: relative;
+  margin-top: 10px;
+}
+#frames img {
+  width: 65px;
+  height: 65px;
+  border-radius: 9px;
+  object-fit: cover;
+}
+#frames .ico {
+  position: absolute;
+  right: 0;
+  top: 0;
+  background: #101016cf;
+  border-radius: 8px;
+  padding: 3px;
+}
+:is(#sceneEditor, #mixFields) fieldset {
+  border-radius: 14px;
+  min-width: 0;
+  padding: 12px 14px 18px;
+  background: #111219;
+  border: 1px solid #383942;
+  margin: 12px 0;
+}
+:is(#sceneEditor, #mixFields) legend {
+  font-size: 13px;
+  color: var(--lilac);
+  padding: 0 6px;
+}
+:is(#sceneEditor, #mixFields) label {
+  display: block;
+  font-size: 12px;
+  margin-top: 9px;
+  color: #c5c6d3;
+}
+:is(#sceneEditor, #mixFields) input,
+:is(#sceneEditor, #mixFields) textarea {
+  width: 100%;
+  border: 1px solid #353440;
+  border-radius: 9px;
+  padding: 9px 10px;
+  display: block;
+  margin-top: 4px;
+  background: #1c1b24;
+  line-height: 1.5;
+}
+:is(#sceneEditor, #mixFields) textarea {
+  height: 65px;
+  resize: vertical;
+}
+
+.originalPreview {
+  width: 100%;
+  max-height: 57vh;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #0d0e13;
+}
+#mixFields {
+  max-height: 42vh;
+  overflow: auto;
+}
+#tools button {
+  padding: 9px 12px;
+  font-size: 12px;
+}

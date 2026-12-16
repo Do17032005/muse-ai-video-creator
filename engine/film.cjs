@@ -4,6 +4,7 @@ const fs = require('node:fs'),
   cp = require('node:child_process');
 const { once } = require('node:events'),
   { setTimeout: sleep } = require('node:timers/promises');
+const { loadImage } = require('@napi-rs/canvas');
 const { painter, styles } = require('./motion.cjs'),
   simvids = require('./simvids.cjs');
 const ratios = ['9:16', '16:9', '1:1'],
@@ -26,11 +27,21 @@ function inputs(d, publicMode = false) {
     return v;
   };
   const mode = pick(d.mode, publicMode ? ['local'] : ['local', 'muse']);
+  const storyboard =
+    mode === 'muse' && d.storyboard
+      ? parseScript(JSON.stringify({ scenes: d.storyboard }), +d.duration / 10)
+      : undefined;
+
+  if (storyboard && d.voice !== voices[4] && storyboard.some((s) => !s.voice))
+    throw Error('Nhập lời thoại cho mọi cảnh hoặc chọn Không lời.');
   return {
+    storyboard,
+    movement: pick(d.movement || 'depth', ['depth', 'pan', 'zoom']),
+    photoCount: !publicMode && mode === 'local' ? pick(d.photoCount || 0, [0, 1, 2, 3, 4, 5, 6, 7, 8]) : 0,
     idea,
     mode,
     model: mode === 'muse' ? pick(d.model || 'auto', ['auto', 'custom', 'none']) : 'none',
-    product: mode === 'muse' ? validate(d.product) : undefined,
+    product: publicMode ? undefined : validate(d.product),
     duration: pick(+d.duration, [10, 20, 30, 40]),
     ratio: pick(d.ratio, ratios),
     theme: pick(d.theme, styles),
@@ -160,11 +171,11 @@ function soundtrack(to, seconds) {
   }
   fs.writeFileSync(to, buf);
 }
-async function compose({ opts: o, scenes, dir, video, bin, progress, signal }) {
+async function compose({ opts: o, scenes, dir, video, bin, progress, signal, photos }) {
   const w = o.ratio === '16:9' ? (o.quality * 16) / 9 : o.quality,
     h = o.ratio === '9:16' ? (o.quality * 16) / 9 : o.quality;
   const live = !!video,
-    render = painter(w, h, o, scenes, live),
+    render = painter(w, h, o, scenes, live, photos),
     fps = 30;
   const fn = (s) => path.join(dir, s),
     args = [
@@ -302,8 +313,9 @@ async function make({ opts: o, dir, signal, studio, bin, probeBin, notify }) {
   let video, scenes;
   fs.mkdirSync(dir, { recursive: true });
   save('project.json', o);
-  report(2, live ? 'Muse-Spark đang viết kịch bản' : 'Đang sắp xếp nội dung');
+  report(2, live && !o.storyboard ? 'Muse-Spark đang viết kịch bản' : 'Đang sắp xếp nội dung');
   async function generate(key, body, progress) {
+    if (o.recut) throw Error('Chỉnh sửa chỉ dùng video gốc đã có trên máy.');
     // Never repeat a billable request when a valid job is already pending.
     const checkpoint = key + '.job.json';
     let result;
@@ -320,7 +332,7 @@ async function make({ opts: o, dir, signal, studio, bin, probeBin, notify }) {
     } else result = load(checkpoint);
     if (result.uncertain)
       throw Error(
-        'Chưa rõ Muse đã nhận yêu cầu. Hãy kiểm tra Nhật ký trong Muse Studio trước khi tạo dự án mới để tránh tính lượt hai lần.',
+        'Chưa rõ Muse đã nhận yêu cầu. Hãy kiểm tra Thư viện → Tệp gốc Muse trước khi tạo dự án mới để tránh tính lượt hai lần.',
       );
     if (!result.jobId) throw Error('Muse chưa trả mã tác vụ.');
     for (let k = 0; k < 1200; k++) {
@@ -336,9 +348,18 @@ async function make({ opts: o, dir, signal, studio, bin, probeBin, notify }) {
     }
     throw Error('Đã chờ Muse 36 phút. Có thể tiếp tục kiểm tra cùng mã tác vụ.');
   }
-  if (o.product) report(1, 'Đang lấy ảnh sản phẩm TikTok');
-  const photos =
-    live && !exists('joined-muse.mp4') ? await refs(o.product, dir, signal, studio.imageRequest) : [];
+  if (o.recut && !exists('joined-muse.mp4')) throw Error('Thiếu bản ghép gốc. Không thể dựng lại.');
+  if (o.product) report(2, 'Đang lấy ảnh sản phẩm TikTok');
+  if (o.photoCount && o.product) throw Error('Chỉ sử dụng một nguồn ảnh mỗi lần.');
+  const photos = !exists('joined-muse.mp4')
+    ? await refs(o.product, dir, signal, studio?.imageRequest, live ? 3 : 9)
+    : [];
+  const sources = live
+    ? []
+    : o.photoCount
+      ? Array.from({ length: o.photoCount }, (_, i) => 'photo-' + i + '.jpg')
+      : photos.map((p) => p.name);
+  const cards = await Promise.all(sources.map((name) => loadImage(file(name))));
   const model =
     o.model === 'custom'
       ? [
@@ -363,6 +384,7 @@ async function make({ opts: o, dir, signal, studio, bin, probeBin, notify }) {
       '. '
     : '';
   if (exists('script.json')) scenes = load('script.json');
+  else if (live && o.storyboard) scenes = o.storyboard;
   else if (live) {
     const s = await generate('script', { mode: 'chat', prompt: brief(o) }, (p) =>
       report(2 + p * 6, 'Đang viết kịch bản'),
@@ -375,6 +397,20 @@ async function make({ opts: o, dir, signal, studio, bin, probeBin, notify }) {
       fs.unlinkSync(file('script.job.json'));
       throw e;
     }
+  } else if (cards.length) {
+    const lines = o.idea
+      .split('|')
+      .map((v) => v.trim())
+      .filter(Boolean);
+    const count = Math.min(Math.floor(o.duration / 2.5), Math.max(cards.length, lines.length));
+    scenes = Array.from({ length: count }, (_, i) => {
+      const words = (lines[i % lines.length] || o.idea).split(/\s+/);
+      return {
+        title: cut(words.slice(0, 7).join(' '), 60),
+        voice: cut(words.slice(7).join(' '), 126),
+        visual: 'Ảnh ' + (1 + (i % cards.length)) + ' · Motion 2.5D',
+      };
+    });
   } else scenes = offline(o);
   save('script.json', scenes);
   report(live ? 9 : 12, 'Đã chia ' + scenes.length + ' cảnh', scenes);
@@ -467,7 +503,7 @@ async function make({ opts: o, dir, signal, studio, bin, probeBin, notify }) {
           const probe = await tools.probe(file(clip + '.part'));
           if (probe.seconds < 7 || probe.seconds > 14)
             throw Error(
-              'Thời lượng cảnh ' + (i + 1) + ' bất thường. Hãy kiểm tra video trong Muse Studio.',
+              'Thời lượng cảnh ' + (i + 1) + ' bất thường. Hãy kiểm tra Tệp gốc Muse trong Thư viện.',
             );
           fs.renameSync(file(clip + '.part'), file(clip));
         }
@@ -478,25 +514,26 @@ async function make({ opts: o, dir, signal, studio, bin, probeBin, notify }) {
           await tools.lastFrame(file(clip), file(img));
         }
       }
-      report(76, 'SimVids đang nối cảnh và cân âm lượng');
+      report(76, 'Đang nối cảnh và cân âm lượng');
       await tools.assemble(dir, parts, o.duration, o.ratio, file('cut.mp4'), o.duration);
       fs.renameSync(file('cut.mp4'), file('joined-muse.mp4'));
     }
     video = file('joined-muse.mp4');
   }
-  const start = live ? 82 : 13;
+  const start = live && !o.recut ? 82 : 13;
   await compose({
     opts: o,
+    photos: cards,
     scenes,
     dir,
     video,
     bin,
-    progress: (p) => report(start + (98 - start) * p, 'STK Motion đang xuất MP4'),
+    progress: (p) => report(start + (98 - start) * p, 'Đang dựng chuyển động và xuất MP4'),
     signal,
   });
   report(99, 'Kiểm tra âm thanh và khung hình');
   const info = await tools.probe(file('mix.mp4'));
-  if (live && o.voice !== voices[4]) {
+  if (live && !o.recut && o.voice !== voices[4]) {
     for (let i = 0; i < n; i++) {
       if (!(await tools.probe(file('clip' + i + '.mp4'))).hasAudio)
         info.warning = 'Muse không trả âm thanh cho một hoặc nhiều cảnh. Hãy kiểm tra lại giọng đọc.';

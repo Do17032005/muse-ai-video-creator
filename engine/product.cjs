@@ -78,7 +78,7 @@ async function download(url, signal, request) {
   ctx.drawImage(im, 0, 0, c.width, c.height);
   return c.toBuffer('image/jpeg', 93);
 }
-async function refs(p, dir, signal, request = fetch) {
+async function refs(p, dir, signal, request = fetch, limit = 3) {
   if (!p) return [];
   const found = [];
   for (const [i, url] of p.images.entries()) {
@@ -96,7 +96,7 @@ async function refs(p, dir, signal, request = fetch) {
     } catch {
       signal.throwIfAborted();
     }
-    if (found.length === 3) break;
+    if (found.length >= limit) break;
   }
   if (!found.length)
     throw Error(
