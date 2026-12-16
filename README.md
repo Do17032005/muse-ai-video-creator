@@ -1,5 +1,9 @@
 # Muse AI Video Creator · 3 trong 1
 
+**[Tải bản Windows v1.1.0 · 64-bit](https://github.com/Do17032005/muse-ai-video-creator/releases/download/v1.1.0/Muse-AI-Video-Creator-v1.1.0-Win-x64.zip)** · [Tất cả phiên bản](https://github.com/Do17032005/muse-ai-video-creator/releases) · [Bản v1.0.0](https://github.com/Do17032005/muse-ai-video-creator/releases/tag/v1.0.0)
+
+Gói Windows cá nhân được mã hóa. Dùng 7-Zip hoặc WinRAR và mật khẩu đã gửi riêng cho chủ kho. Mỗi bản phát hành có tệp `SHA256SUMS.txt` để kiểm tra bản tải về. Mã nguồn công khai có thể tải mà không cần mật khẩu.
+
 Bản Windows 1.1.0 tập trung quy trình tạo video trong một cửa sổ. Với chế độ AI, chỉ cần tài khoản Muse có quyền tạo nội dung và đủ lượt. Chế độ Motion dựng video từ ảnh trên máy.
 
 | Thành phần trong bản cá nhân | Thao tác trong Creator |
@@ -8,7 +12,7 @@ Bản Windows 1.1.0 tập trung quy trình tạo video trong một cửa sổ. V
 | SimVids 0.1.9 | Chia cảnh 10 giây, chuyển khung cuối sang cảnh tiếp theo, nối đoạn và cân âm |
 | STK Motion 2.5D | Chuyển động nhiều lớp, lướt ngang, thu phóng, tiêu đề và phụ đề động |
 
-Bản tích hợp tập trung vào các chức năng phục vụ quy trình trên. Kho mã công khai dùng phần dựng độc lập và không phân phối các thành phần riêng của ba công cụ.
+Bản tích hợp tập trung vào các chức năng phục vụ quy trình trên. Mã nguồn trên nhánh `main` dùng phần dựng độc lập. Các thành phần riêng của ba công cụ chỉ có trong gói Windows được mã hóa.
 
 ## Bắt đầu trên Windows
 
